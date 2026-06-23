@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="c1" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#13131f"/>
+      <stop offset="100%" style="stop-color:#0a0a14"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#c1)" rx="12"/>
+  <!-- Window controls -->
+  <circle cx="30" cy="30" r="6" fill="#ff5f56"/>
+  <circle cx="55" cy="30" r="6" fill="#ffbd2e"/>
+  <circle cx="80" cy="30" r="6" fill="#27c93f"/>
+  <!-- Code lines -->
+  <g fill="none" font-family="JetBrains Mono, Consolas, monospace" font-size="14">
+    <!-- Line 1 -->
+    <text x="30" y="80" fill="#6366f1" opacity="0.4">1</text>
+    <text x="55" y="80" fill="#34d399">import</text>
+    <text x="105" y="80" fill="#f472b6">pandas</text>
+    <text x="155" y="80" fill="#6366f1" opacity="0.6">as</text>
+    <text x="180" y="80" fill="#f472b6">pd</text>
+    <!-- Line 2 -->
+    <text x="30" y="105" fill="#6366f1" opacity="0.4">2</text>
+    <text x="55" y="105" fill="#34d399">import</text>
+    <text x="105" y="105" fill="#f472b6">numpy</text>
+    <text x="155" y="105" fill="#6366f1" opacity="0.6">as</text>
+    <text x="180" y="105" fill="#f472b6">np</text>
+    <!-- Line 3 -->
+    <text x="30" y="130" fill="#6366f1" opacity="0.4">3</text>
+    <text x="55" y="130" fill="#34d399">import</text>
+    <text x="105" y="130" fill="#f472b6">matplotlib.pyplot</text>
+    <text x="200" y="130" fill="#6366f1" opacity="0.6">as</text>
+    <text x="225" y="130" fill="#f472b6">plt</text>
+    <!-- Line 4 -->
+    <text x="30" y="160" fill="#6366f1" opacity="0.4">4</text>
+    <!-- Line 5 -->
+    <text x="30" y="185" fill="#6366f1" opacity="0.4">5</text>
+    <text x="55" y="185" fill="#f472b6">data</text>
+    <text x="90" y="185" fill="#6366f1" opacity="0.6">=</text>
+    <text x="105" y="185" fill="#f472b6">pd</text>
+    <text x="125" y="185" fill="#c084fc">.</text>
+    <text x="133" y="185" fill="#facc15">read_csv</text>
+    <text x="200" y="185" fill="#c084fc">(</text>
+    <text x="210" y="185" fill="#fb923c">"data.csv"</text>
+    <text x="270" y="185" fill="#c084fc">)</text>
+    <!-- Line 6 -->
+    <text x="30" y="210" fill="#6366f1" opacity="0.4">6</text>
+    <!-- Line 7 -->
+    <text x="30" y="235" fill="#6366f1" opacity="0.4">7</text>
+    <text x="55" y="235" fill="#818cf8">print</text>
+    <text x="120" y="235" fill="#c084fc">(</text>
+    <text x="130" y="235" fill="#f472b6">data</text>
+    <text x="165" y="235" fill="#c084fc">.</text>
+    <text x="173" y="235" fill="#facc15">head</text>
+    <text x="210" y="235" fill="#c084fc">())</text>
+    <!-- Line 8 -->
+    <text x="30" y="260" fill="#6366f1" opacity="0.4">8</text>
+    <!-- Line 9 -->
+    <text x="30" y="285" fill="#6366f1" opacity="0.4">9</text>
+    <text x="55" y="285" fill="#818cf8">print</text>
+    <text x="120" y="285" fill="#c084fc">(</text>
+    <text x="130" y="285" fill="#f472b6">data</text>
+    <text x="165" y="285" fill="#c084fc">.</text>
+    <text x="173" y="285" fill="#facc15">describe</text>
+    <text x="240" y="285" fill="#c084fc">())</text>
+    <!-- Line 10 -->
+    <text x="30" y="315" fill="#6366f1" opacity="0.4">10</text>
+    <!-- Line 11 -->
+    <text x="30" y="340" fill="#6366f1" opacity="0.4">11</text>
+    <text x="55" y="340" fill="#f472b6">plt</text>
+    <text x="85" y="340" fill="#c084fc">.</text>
+    <text x="93" y="340" fill="#facc15">figure</text>
+    <text x="145" y="340" fill="#c084fc">(</text>
+    <text x="155" y="340" fill="#f472b6">figsize</text>
+    <text x="210" y="340" fill="#6366f1" opacity="0.6">=</text>
+    <text x="225" y="340" fill="#c084fc">(</text>
+    <text x="235" y="340" fill="#facc15">10</text>
+    <text x="255" y="340" fill="#c084fc">,</text>
+    <text x="262" y="340" fill="#facc15">6</text>
+    <text x="275" y="340" fill="#c084fc">))</text>
+    <!-- Line 12 -->
+    <text x="30" y="365" fill="#6366f1" opacity="0.4">12</text>
+    <text x="55" y="365" fill="#f472b6">plt</text>
+    <text x="85" y="365" fill="#c084fc">.</text>
+    <text x="93" y="365" fill="#facc15">plot</text>
+    <text x="130" y="365" fill="#c084fc">(</text>
+    <text x="140" y="365" fill="#f472b6">data</text>
+    <text x="175" y="365" fill="#c084fc">[</text>
+    <text x="183" y="365" fill="#fb923c">"x"</text>
+    <text x="200" y="365" fill="#c084fc">],</text>
+    <text x="210" y="365" fill="#f472b6">data</text>
+    <text x="245" y="365" fill="#c084fc">[</text>
+    <text x="253" y="365" fill="#fb923c">"y"</text>
+    <text x="270" y="365" fill="#c084fc">])</text>
+    <!-- Cursor blink -->
+    <rect x="55" y="395" width="2" height="16" fill="#818cf8" opacity="0.6">
+      <animate attributeName="opacity" values="0.6;0;0.6" dur="1s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>

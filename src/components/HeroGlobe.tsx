@@ -1,222 +1,394 @@
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+
+/**
+ * Skill labels rendered as 3D sprites floating inside the glass sphere.
+ * Edit this array to change the labels shown on the globe.
+ */
+const SKILL_LABELS: string[] = [
+  'Python',
+  'SQL',
+  'dbt',
+  'Databricks',
+  'Apache Spark',
+  'Airflow',
+  'Kafka',
+  'Snowflake',
+  'AWS',
+  'Docker',
+  'Kubernetes',
+  'Terraform',
+  'Delta Lake',
+  'PySpark',
+  'ETL Pipelines',
+]
+
+/** Build a rounded-pill canvas texture for a skill label. */
+function makeLabelTexture(text: string): THREE.Texture {
+  const fontSize = 32
+  const padX = 22
+  const padY = 22
+  const radius = 26
+
+  // Measure text width with a temporary context
+  const measure = document.createElement('canvas').getContext('2d')!
+  measure.font = `700 ${fontSize}px 'Space Grotesk', system-ui, sans-serif`
+  const textWidth = measure.measureText(text).width
+
+  const width = Math.ceil(textWidth + padX * 2)
+  const height = fontSize + padY * 2
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')!
+
+  // Rounded pill path
+  const r = Math.min(radius, height / 2)
+  ctx.beginPath()
+  ctx.moveTo(r, 0)
+  ctx.arcTo(width, 0, width, height, r)
+  ctx.arcTo(width, height, 0, height, r)
+  ctx.arcTo(0, height, 0, 0, r)
+  ctx.arcTo(0, 0, width, 0, r)
+  ctx.closePath()
+
+  // Gradient background fill — light, translucent
+  const grad = ctx.createLinearGradient(0, 0, width, height)
+  grad.addColorStop(0, 'rgba(240, 253, 250, 0.85)')
+  grad.addColorStop(1, 'rgba(204, 251, 241, 0.75)')
+  ctx.fillStyle = grad
+  ctx.fill()
+
+  // Teal border
+  ctx.lineWidth = 3
+  ctx.strokeStyle = 'rgba(20, 184, 166, 0.9)'
+  ctx.stroke()
+
+  // Label text
+  ctx.font = `700 ${fontSize}px 'Space Grotesk', system-ui, sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#0f766e'
+  ctx.shadowColor = 'rgba(45, 212, 191, 0.5)'
+  ctx.shadowBlur = 6
+  ctx.fillText(text, width / 2, height / 2)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
 export default function HeroGlobe({ visible }: { visible: boolean }) {
+  const mountRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!visible || !mountRef.current) return
+
+    const mount = mountRef.current
+    const width = mount.clientWidth
+    const height = mount.clientHeight
+
+    // ── Renderer ──────────────────────────────────────────
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    })
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setSize(width, height)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.1
+    mount.appendChild(renderer.domElement)
+
+    // ── Scene & Camera ─────────────────────────────────────
+    const scene = new THREE.Scene()
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100)
+    camera.position.set(0, 0, 6.2)
+
+    // ── Environment (RoomEnvironment for glass reflections) ─
+    const pmrem = new THREE.PMREMGenerator(renderer)
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+    scene.environment = envTex
+
+    // ── Glass Sphere ───────────────────────────────────────
+    const sphereGeo = new THREE.IcosahedronGeometry(2, 6)
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      transmission: 1.0,
+      thickness: 0.5,
+      roughness: 0.0,
+      metalness: 0,
+      ior: 1.2,
+      attenuationColor: new THREE.Color(0x2dd4bf),
+      attenuationDistance: 12,
+      clearcoat: 0.3,
+      clearcoatRoughness: 0.1,
+      envMapIntensity: 0.6,
+      transparent: true,
+      opacity: 0.25,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+    const sphere = new THREE.Mesh(sphereGeo, glassMat)
+    scene.add(sphere)
+
+    // ── Wireframe overlay (sci-fi edge) ────────────────────
+    const wireGeo = new THREE.IcosahedronGeometry(2.015, 2)
+    const wireMat = new THREE.MeshBasicMaterial({
+      color: 0x2dd4bf,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.08,
+    })
+    const wireframe = new THREE.Mesh(wireGeo, wireMat)
+    sphere.add(wireframe)
+
+    // ── Surface markers (show sphere rotation) ─────────────
+    // Small glowing dots scattered on the outer surface
+    const markerCount = 40
+    const markerGeo = new THREE.SphereGeometry(0.035, 12, 12)
+    const markerColors = [
+      0x5eead4, // teal
+      0x2dd4bf, // teal-400
+      0x14b8a6, // teal-500
+      0x99f6e4, // teal-200
+      0xfbbf24, // amber
+      0xfb923c, // orange
+      0xa78bfa, // violet
+      0x60a5fa, // blue
+    ]
+    for (let i = 0; i < markerCount; i++) {
+      const u = Math.random()
+      const v = Math.random()
+      const theta = 2 * Math.PI * u
+      const phi = Math.acos(2 * v - 1)
+      const r = 2.02
+      const markerMat = new THREE.MeshBasicMaterial({
+        color: markerColors[Math.floor(Math.random() * markerColors.length)],
+        transparent: true,
+        opacity: 0.85 + Math.random() * 0.15,
+      })
+      const marker = new THREE.Mesh(markerGeo, markerMat)
+      marker.position.set(
+        r * Math.sin(phi) * Math.cos(theta),
+        r * Math.sin(phi) * Math.sin(theta),
+        r * Math.cos(phi),
+      )
+      sphere.add(marker)
+    }
+
+    // A few brighter "longitude" arcs to make rotation obvious
+    const arcMat = new THREE.LineBasicMaterial({
+      color: 0x2dd4bf,
+      transparent: true,
+      opacity: 0.25,
+    })
+    for (let a = 0; a < 3; a++) {
+      const angle = (a / 3) * Math.PI
+      const pts: THREE.Vector3[] = []
+      for (let s = 0; s <= 64; s++) {
+        const t = (s / 64) * Math.PI * 2
+        pts.push(
+          new THREE.Vector3(
+            2.01 * Math.cos(t) * Math.sin(angle),
+            2.01 * Math.sin(t),
+            2.01 * Math.cos(t) * Math.cos(angle),
+          ),
+        )
+      }
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(pts)
+      sphere.add(new THREE.Line(arcGeo, arcMat))
+    }
+
+    // ── Skill Label Sprites ────────────────────────────────
+    type Label = {
+      sprite: THREE.Sprite
+      basePos: THREE.Vector3
+      amp: THREE.Vector3
+      speed: THREE.Vector3
+      phase: THREE.Vector3
+      baseOpacity: number
+    }
+    const labels: Label[] = []
+    const spriteGroup = new THREE.Group()
+    scene.add(spriteGroup)
+
+    SKILL_LABELS.forEach((name, i) => {
+      const tex = makeLabelTexture(name)
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+        opacity: 1.0,
+      })
+      const sprite = new THREE.Sprite(mat)
+      // Scale sprite to match canvas aspect ratio
+      const img = tex.image as HTMLCanvasElement
+      const aspect = img.width / img.height
+      const scale = 0.28
+      sprite.scale.set(scale * aspect, scale, 1)
+
+      // Distribute labels closer to the sphere's edges (not just center)
+      const n = SKILL_LABELS.length
+      const phi = Math.acos(1 - (2 * (i + 0.5)) / n)
+      const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 0.5)
+      const radius = 1.2 + Math.random() * 0.6 // 1.2–1.8, near the shell
+      const basePos = new THREE.Vector3(
+        radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.sin(phi) * Math.sin(theta),
+        radius * Math.cos(phi),
+      )
+      sprite.position.copy(basePos)
+
+      // Randomized oscillation parameters — moderate drift near edges
+      const rand = () => 0.12 + Math.random() * (0.25 - 0.12)
+      const randSpeed = () => 0.14 + Math.random() * (0.56 - 0.14)
+      labels.push({
+        sprite,
+        basePos,
+        amp: new THREE.Vector3(rand(), rand(), rand()),
+        speed: new THREE.Vector3(randSpeed(), randSpeed(), randSpeed()),
+        phase: new THREE.Vector3(
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2,
+          Math.random() * Math.PI * 2,
+        ),
+        baseOpacity: 0.75 + Math.random() * 0.2,
+      })
+      spriteGroup.add(sprite)
+    })
+
+    // ── Floating particles (additive blend) ────────────────
+    const particleCount = 180
+    const particleGeo = new THREE.BufferGeometry()
+    const positions = new Float32Array(particleCount * 3)
+    for (let i = 0; i < particleCount; i++) {
+      // Random points inside sphere of radius 1.9
+      const r = 1.9 * Math.cbrt(Math.random())
+      const u = Math.random() * 2 - 1
+      const a = Math.random() * Math.PI * 2
+      const s = Math.sqrt(1 - u * u)
+      positions[i * 3] = r * s * Math.cos(a)
+      positions[i * 3 + 1] = r * s * Math.sin(a)
+      positions[i * 3 + 2] = r * u
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+
+    // Soft circular particle sprite
+    const partCanvas = document.createElement('canvas')
+    partCanvas.width = 64
+    partCanvas.height = 64
+    const pctx = partCanvas.getContext('2d')!
+    const pgrad = pctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    pgrad.addColorStop(0, 'rgba(255,255,255,1)')
+    pgrad.addColorStop(0.3, 'rgba(167,243,224,0.8)')
+    pgrad.addColorStop(1, 'rgba(45,212,191,0)')
+    pctx.fillStyle = pgrad
+    pctx.fillRect(0, 0, 64, 64)
+    const partTex = new THREE.CanvasTexture(partCanvas)
+
+    const particleMat = new THREE.PointsMaterial({
+      size: 0.05,
+      map: partTex,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      opacity: 0.7,
+    })
+    const particles = new THREE.Points(particleGeo, particleMat)
+    scene.add(particles)
+
+    // ── Lights (subtle, environment does most of the work) ─
+    scene.add(new THREE.AmbientLight(0xffffff, 0.4))
+    const key = new THREE.DirectionalLight(0xffffff, 0.8)
+    key.position.set(4, 3, 5)
+    scene.add(key)
+    const rim = new THREE.PointLight(0x2dd4bf, 1.2, 20)
+    rim.position.set(-4, -2, -3)
+    scene.add(rim)
+
+    // ── Animation loop ─────────────────────────────────────
+    const clock = new THREE.Clock()
+    let raf = 0
+    const sphereRotSpeed = (18 * Math.PI) / 180 // ~18°/s — clearly visible spin
+
+    const animate = () => {
+      const t = clock.getElapsedTime()
+      const dt = clock.getDelta()
+
+      // Slow Y-axis rotation of the glass shell
+      sphere.rotation.y += sphereRotSpeed * dt
+
+      // Independent sinusoidal drift for each label
+      for (const l of labels) {
+        l.sprite.position.x =
+          l.basePos.x + Math.sin(t * l.speed.x + l.phase.x) * l.amp.x
+        l.sprite.position.y =
+          l.basePos.y + Math.sin(t * l.speed.y + l.phase.y) * l.amp.y
+        l.sprite.position.z =
+          l.basePos.z + Math.sin(t * l.speed.z + l.phase.z) * l.amp.z
+        // Subtle opacity pulse
+        const mat = l.sprite.material as THREE.SpriteMaterial
+        mat.opacity = l.baseOpacity + Math.sin(t * 1.5 + l.phase.x) * 0.12
+      }
+
+      // Gentle particle rotation
+      particles.rotation.y -= 0.05 * dt
+      particles.rotation.x += 0.02 * dt
+
+      renderer.render(scene, camera)
+      raf = requestAnimationFrame(animate)
+    }
+    raf = requestAnimationFrame(animate)
+
+    // ── Resize handling ────────────────────────────────────
+    const onResize = () => {
+      const w = mount.clientWidth
+      const h = mount.clientHeight
+      if (w === 0 || h === 0) return
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
+    }
+    const ro = new ResizeObserver(onResize)
+    ro.observe(mount)
+
+    // ── Cleanup ────────────────────────────────────────────
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      labels.forEach((l) => {
+        ;(l.sprite.material as THREE.SpriteMaterial).map?.dispose()
+        l.sprite.material.dispose()
+      })
+      sphereGeo.dispose()
+      glassMat.dispose()
+      wireGeo.dispose()
+      wireMat.dispose()
+      markerGeo.dispose()
+      sphere.children
+        .filter((c) => c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial)
+        .forEach((c) => (c.material as THREE.MeshBasicMaterial).dispose())
+      particleGeo.dispose()
+      particleMat.dispose()
+      partTex.dispose()
+      envTex.dispose()
+      pmrem.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === mount) {
+        mount.removeChild(renderer.domElement)
+      }
+    }
+  }, [visible])
+
   return (
     <div
+      ref={mountRef}
       className={`hero-globe${visible ? ' hero-globe--visible' : ''}`}
       aria-hidden="true"
-    >
-      {/* Outer glow */}
-      <div className="hero-globe-glow" />
-
-      {/* Text ring rotating along Y-axis around the sphere */}
-      <div className="hero-globe-ring-text">
-        <svg
-          viewBox="0 0 400 400"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="hero-globe-ring-svg"
-        >
-          <defs>
-            <linearGradient id="textShine" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#c4b5fd" />
-              <stop offset="25%" stopColor="#f0e6ff" />
-              <stop offset="50%" stopColor="#a78bfa" />
-              <stop offset="75%" stopColor="#f0e6ff" />
-              <stop offset="100%" stopColor="#818cf8" />
-            </linearGradient>
-            <linearGradient id="textShine2" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#818cf8" stopOpacity="0.6" />
-              <stop offset="30%" stopColor="#f0e6ff" stopOpacity="0.9" />
-              <stop offset="50%" stopColor="#c4b5fd" stopOpacity="1" />
-              <stop offset="70%" stopColor="#f0e6ff" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#818cf8" stopOpacity="0.6" />
-            </linearGradient>
-            <filter id="textGlow">
-              <feGaussianBlur stdDeviation="2" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* Full circular path around the globe for orbital text rotation */}
-          <path
-            id="orbit-path"
-            d="M 55 200 A 145 145 0 1 1 345 200 A 145 145 0 1 1 55 200"
-            fill="none"
-          />
-
-          {/* JOBS — orbits clockwise around the globe */}
-          <text
-            fontFamily="'Space Grotesk', sans-serif"
-            fontWeight="800"
-            fontSize="28"
-            fill="url(#textShine2)"
-            filter="url(#textGlow)"
-            letterSpacing="6"
-          >
-            <textPath href="#orbit-path" startOffset="0%">
-              <animate
-                attributeName="startOffset"
-                from="0%"
-                to="100%"
-                dur="25s"
-                repeatCount="indefinite"
-              />
-              JOBS
-            </textPath>
-          </text>
-
-          {/* and SKILLS — orbits 50% offset behind JOBS */}
-          <text
-            fontFamily="'Space Grotesk', sans-serif"
-            fontWeight="800"
-            fontSize="24"
-            fill="url(#textShine2)"
-            filter="url(#textGlow)"
-            letterSpacing="4"
-          >
-            <textPath href="#orbit-path" startOffset="50%">
-              <animate
-                attributeName="startOffset"
-                from="50%"
-                to="150%"
-                dur="25s"
-                repeatCount="indefinite"
-              />
-              and SKILLS
-            </textPath>
-          </text>
-        </svg>
-      </div>
-
-      {/* The rotating sphere with shallow grid lines */}
-      <div className="hero-globe-spinner">
-        <svg
-          viewBox="0 0 400 400"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="hero-globe-svg"
-        >
-          {/* Clip path for the sphere */}
-          <defs>
-            <clipPath id="sphereClip">
-              <circle cx="200" cy="200" r="155" />
-            </clipPath>
-
-            <radialGradient id="sphereGrad" cx="30%" cy="30%" r="70%">
-              <stop offset="0%" stopColor="#2a2a5a" />
-              <stop offset="30%" stopColor="#151538" />
-              <stop offset="65%" stopColor="#0a0a1e" />
-              <stop offset="100%" stopColor="#03030a" />
-            </radialGradient>
-
-            <radialGradient id="innerShadowGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="70%" stopColor="black" stopOpacity="0" />
-              <stop offset="90%" stopColor="black" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="black" stopOpacity="0.7" />
-            </radialGradient>
-
-            <linearGradient id="highlightGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="white" stopOpacity="0.3" />
-              <stop offset="60%" stopColor="white" stopOpacity="0.08" />
-              <stop offset="100%" stopColor="white" stopOpacity="0" />
-            </linearGradient>
-
-            <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.5" />
-              <stop offset="50%" stopColor="#818cf8" stopOpacity="0.1" />
-              <stop offset="100%" stopColor="#6366f1" stopOpacity="0.5" />
-            </linearGradient>
-
-            <linearGradient id="ringGrad1" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#a78bfa" stopOpacity="0" />
-              <stop offset="30%" stopColor="#a78bfa" stopOpacity="0.35" />
-              <stop offset="70%" stopColor="#818cf8" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#818cf8" stopOpacity="0" />
-            </linearGradient>
-
-            <linearGradient id="ringGrad2" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#6366f1" stopOpacity="0" />
-              <stop offset="30%" stopColor="#6366f1" stopOpacity="0.25" />
-              <stop offset="70%" stopColor="#a78bfa" stopOpacity="0.25" />
-              <stop offset="100%" stopColor="#a78bfa" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          {/* Everything clipped to the sphere circle */}
-          <g clipPath="url(#sphereClip)">
-            {/* Sphere base — deep 3D gradient */}
-            <circle cx="200" cy="200" r="155" fill="url(#sphereGrad)" />
-
-            {/* Longitude lines — scroll left to simulate Y-axis spin */}
-            <g className="globe-longitudes">
-              {/* Repeating pattern of vertical arcs, wider than sphere for seamless scroll */}
-              {Array.from({ length: 28 }, (_, i) => {
-                const x = -120 + i * 24
-                const distFromCenter = Math.abs(x - 200)
-                const opacity = distFromCenter > 130 ? 0.08 : distFromCenter > 90 ? 0.18 : 0.28
-                const sw = distFromCenter > 100 ? 0.4 : 0.6
-                // Curve the line to follow sphere surface: wider at equator, converging at poles
-                const poleX = 200 // all lines converge at poles
-                return (
-                  <path
-                    key={i}
-                    d={`M ${x} 45 Q ${x + (poleX - x) * 0.3} 200 ${x} 355`}
-                    stroke="#818cf8"
-                    strokeWidth={sw}
-                    fill="none"
-                    opacity={opacity}
-                  />
-                )
-              })}
-            </g>
-
-            {/* Latitude lines — static */}
-            <g className="globe-grid" opacity="0.3">
-              <ellipse cx="200" cy="120" rx="130" ry="18" stroke="#818cf8" strokeWidth="0.6" fill="none" />
-              <ellipse cx="200" cy="160" rx="148" ry="22" stroke="#818cf8" strokeWidth="0.6" fill="none" />
-              <ellipse cx="200" cy="200" rx="155" ry="24" stroke="#a78bfa" strokeWidth="0.8" fill="none" />
-              <ellipse cx="200" cy="240" rx="148" ry="22" stroke="#818cf8" strokeWidth="0.6" fill="none" />
-              <ellipse cx="200" cy="280" rx="130" ry="18" stroke="#818cf8" strokeWidth="0.6" fill="none" />
-            </g>
-
-            {/* Dark inner shadow ring for 3D volume */}
-            <circle
-              cx="200" cy="200" r="155"
-              fill="url(#innerShadowGrad)"
-              opacity="0.6"
-            />
-          </g>
-
-          {/* Specular highlight — soft reflection (outside clip for subtle bleed) */}
-          <ellipse
-            cx="155" cy="135" rx="70" ry="90"
-            fill="url(#highlightGrad)"
-            opacity="0.45"
-            transform="rotate(-30 155 135)"
-          />
-
-          {/* Rim light */}
-          <circle
-            cx="200" cy="200" r="155"
-            stroke="url(#rimGrad)"
-            strokeWidth="1.2"
-            fill="none"
-            opacity="0.6"
-          />
-
-          {/* Orbital ring 1 */}
-          <g className="globe-ring globe-ring--1" opacity="0.3">
-            <ellipse cx="200" cy="200" rx="190" ry="55" stroke="url(#ringGrad1)" strokeWidth="1" fill="none" />
-          </g>
-
-          {/* Orbital ring 2 */}
-          <g className="globe-ring globe-ring--2" opacity="0.18">
-            <ellipse cx="200" cy="200" rx="175" ry="45" stroke="url(#ringGrad2)" strokeWidth="1" fill="none" />
-          </g>
-        </svg>
-      </div>
-    </div>
+    />
   )
 }

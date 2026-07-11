@@ -196,10 +196,10 @@ nav {
 .hero-globe {
   position: absolute;
   top: 50%;
-  right: -60px;
+  right: 60px;
   transform: translateY(-50%);
-  width: 650px;
-  height: 650px;
+  width: 520px;
+  height: 520px;
   pointer-events: none;
   z-index: 1;
   opacity: 0;
@@ -210,28 +210,178 @@ nav {
   opacity: 1;
 }
 
-/* Outer glow behind the globe */
-.hero-globe-glow {
+/* Outer glow layers */
+.globe-outer-glow {
   position: absolute;
-  inset: 8%;
+  inset: -20px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(129,140,248,0.1) 0%, rgba(167,139,250,0.05) 40%, transparent 70%);
-  filter: blur(40px);
-  animation: globe-glow-pulse 5s ease-in-out infinite;
+  background: radial-gradient(circle, rgba(129,140,248,0.18) 0%, rgba(167,139,250,0.08) 40%, transparent 70%);
+  filter: blur(50px);
+  animation: glow-pulse 5s ease-in-out infinite;
 }
 
-@keyframes globe-glow-pulse {
-  0%, 100% { transform: scale(1); opacity: 0.5; }
-  50%      { transform: scale(1.12); opacity: 1; }
-}
-
-/* Rotating globe container */
-.hero-globe-spinner {
+.globe-mid-glow {
   position: absolute;
-  inset: 10%;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, rgba(167,139,250,0.12), transparent 55%);
+  filter: blur(20px);
+  animation: glow-pulse 5s ease-in-out infinite 0.5s;
 }
 
-/* Text ring orbiting around the sphere */
+.globe-inner-glow {
+  position: absolute;
+  inset: 15%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%);
+  filter: blur(15px);
+  animation: glow-pulse 5s ease-in-out infinite 1s;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50%      { transform: scale(1.08); opacity: 1; }
+}
+
+/* Main globe sphere — transparent */
+.globe-sphere-transparent {
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  overflow: hidden;
+  animation: sphere-float 8s ease-in-out infinite;
+  perspective: 600px;
+}
+
+@keyframes sphere-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-12px); }
+}
+
+/* World map SVG */
+.world-map-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.world-map-group {
+  transform-origin: center center;
+  transform-style: preserve-3d;
+  transition: transform 0.1s linear;
+}
+
+/* Globe rim circle */
+.globe-rim-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Floating skill pins inside the globe */
+.globe-pins-container {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.globe-skill-pin {
+  position: absolute;
+  top: var(--pin-y);
+  left: var(--pin-x);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 6px;
+  background: rgba(15, 15, 26, 0.7);
+  border: 1px solid var(--pin-color, #818cf8);
+  border-radius: 99px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--t1);
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3), 0 0 8px var(--pin-color, rgba(129, 140, 248, 0.3));
+  transform: translate(-50%, -50%);
+  animation: pin-float var(--pin-duration, 5s) ease-in-out infinite;
+  animation-delay: var(--pin-delay, 0s);
+  z-index: 3;
+}
+
+.pin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.pin-label {
+  letter-spacing: 0.02em;
+}
+
+.pin-pulse {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  transform: translate(0, -50%);
+  animation: pin-pulse-ring 2s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes pin-float {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
+  50%      { transform: translate(-50%, -50%) translateY(-8px); }
+}
+
+@keyframes pin-pulse-ring {
+  0%   { transform: translate(0, -50%) scale(1); opacity: 0.8; }
+  100% { transform: translate(0, -50%) scale(3); opacity: 0; }
+}
+
+/* Orbital rings */
+.globe-orbit-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(167,139,250,0.2);
+  animation: orbit-spin linear infinite;
+}
+
+.globe-orbit-ring-1 {
+  inset: 5%;
+  animation-duration: 15s;
+  border-color: rgba(167,139,250,0.25);
+}
+
+.globe-orbit-ring-2 {
+  inset: 18%;
+  animation-duration: 22s;
+  animation-direction: reverse;
+  border-color: rgba(129,140,248,0.2);
+}
+
+.globe-orbit-ring-3 {
+  inset: 32%;
+  animation-duration: 30s;
+  border-color: rgba(196,181,253,0.15);
+}
+
+@keyframes orbit-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* (Tool badges now float inside the globe as skill pins) */
+
+/* Text ring */
 .hero-globe-ring-text {
   position: absolute;
   inset: 5%;
@@ -243,66 +393,51 @@ nav {
   width: 100%;
   height: 100%;
   overflow: visible;
+  animation: ring-float 10s ease-in-out infinite;
 }
 
-/* Longitude lines scroll left to simulate Y-axis spin */
-.globe-longitudes {
-  animation: globe-lon-scroll 18s linear infinite;
+@keyframes ring-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
 }
 
-@keyframes globe-lon-scroll {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-24px); }
-}
-
-/* SVG fills the spinner */
-.hero-globe-svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* Orbital ring rotation — applied to <g> groups inside the SVG */
-.globe-ring {
-  animation: globe-ring-spin 22s linear infinite;
-  transform-origin: 200px 200px;
-}
-
-.globe-ring--2 {
-  animation-duration: 30s;
-  animation-direction: reverse;
-}
-
-@keyframes globe-ring-spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-/* Restrict globe to larger screens where content doesn't overlap */
+/* Restrict globe to larger screens */
 @media (max-width: 1200px) {
   .hero-globe {
-    width: 400px;
-    height: 400px;
-    right: -40px;
+    width: 360px;
+    height: 360px;
+    right: 40px;
   }
+  .globe-skill-pin { font-size: 0.55rem; padding: 2px 8px 2px 5px; }
 }
 
 @media (max-width: 1000px) {
   .hero-globe {
     width: 280px;
     height: 280px;
-    right: -20px;
+    right: 40px;
     top: auto;
     bottom: 20px;
     transform: none;
   }
+  .globe-skill-pin { display: none; }
 }
 
 @media (max-width: 700px) {
   .hero-globe {
-    display: none;
+    width: 320px;
+    height: 320px;
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: auto;
+    transform: translateX(-50%);
+    margin-top: 40px;
+    position: relative;
+    display: block;
   }
 }
-.hero-content { position: relative; z-index: 1; max-width: 780px; }
+.hero-content { position: relative; z-index: 1; max-width: 780px; margin-right:5% }
 .hero-eyebrow {
   display: inline-flex; align-items: center; gap: 8px;
   font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em;

@@ -369,9 +369,16 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
       wireGeo.dispose()
       wireMat.dispose()
       markerGeo.dispose()
-      sphere.children
-        .filter((c) => c instanceof THREE.Mesh && c.material instanceof THREE.MeshBasicMaterial)
-        .forEach((c) => (c.material as THREE.MeshBasicMaterial).dispose())
+      sphere.children.forEach((c) => {
+        if (c instanceof THREE.Mesh) {
+          const mat = c.material
+          if (Array.isArray(mat)) {
+            mat.forEach((m) => m.dispose())
+          } else {
+            mat.dispose()
+          }
+        }
+      })
       particleGeo.dispose()
       particleMat.dispose()
       partTex.dispose()

@@ -136,6 +136,22 @@ nav {
 .nav-inner {
   display: flex; align-items: center; justify-content: space-between;
   height: 68px;
+  position: relative;
+}
+/* Let the flashy-underline sweep travel the full header width instead of
+   just the logo text — nav-inner (not the shrink-wrapped logo span)
+   becomes the positioning context for the ::after line. Uses its own
+   (shorter, slower) animation so footer/intro reuses of .flashy-underline
+   are unaffected. */
+.nav-inner .flashy-underline { position: static; }
+.nav-inner .flashy-underline::after {
+  left: -20%;
+  width: 16%;
+  animation: dotted-slide-header 11s linear infinite;
+}
+@keyframes dotted-slide-header {
+  0%   { left: -20%; }
+  100% { left: 104%; }
 }
 .logo {
   display: flex; align-items: center; gap: 10px;

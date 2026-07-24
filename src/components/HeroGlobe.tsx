@@ -210,10 +210,13 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
       speed: THREE.Vector3
       phase: THREE.Vector3
       baseOpacity: number
+      baseScale: THREE.Vector2
     }
     const labels: Label[] = []
     const spriteGroup = new THREE.Group()
-    scene.add(spriteGroup)
+    // Parented to the sphere (not the scene) so labels orbit together with
+    // the glass shell/markers instead of sitting still while the sphere spins.
+    sphere.add(spriteGroup)
 
     SKILL_LABELS.forEach((name, i) => {
       const tex = makeLabelTexture(name)
@@ -231,11 +234,24 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
       const scale = 0.28
       sprite.scale.set(scale * aspect, scale, 1)
 
-      // Distribute labels closer to the sphere's edges (not just center)
+      // Randomized oscillation parameters — moderate drift near edges
+      const rand = () => 0.12 + Math.random() * (0.25 - 0.12)
+      const randSpeed = () => 0.14 + Math.random() * (0.56 - 0.14)
+      const amp = new THREE.Vector3(rand(), rand(), rand())
+
+      // Distribute labels closer to the sphere's edges (not just center),
+      // but cap the radius by this label's own pill width + drift range so
+      // wider labels ("ETL Pipelines", "Kubernetes") don't poke their edges
+      // through the glass shell (radius 2) the way a fixed radius range did
       const n = SKILL_LABELS.length
       const phi = Math.acos(1 - (2 * (i + 0.5)) / n)
       const theta = Math.PI * (1 + Math.sqrt(5)) * (i + 0.5)
-      const radius = 1.2 + Math.random() * 0.6 // 1.2–1.8, near the shell
+      const halfWidth = (scale * aspect) / 2
+      const driftMargin = Math.max(amp.x, amp.z)
+      const shellRadius = 1.95
+      const minRadius = 1.0
+      const maxRadius = Math.max(minRadius, shellRadius - halfWidth - driftMargin)
+      const radius = minRadius + Math.random() * (maxRadius - minRadius)
       const basePos = new THREE.Vector3(
         radius * Math.sin(phi) * Math.cos(theta),
         radius * Math.sin(phi) * Math.sin(theta),
@@ -243,13 +259,10 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
       )
       sprite.position.copy(basePos)
 
-      // Randomized oscillation parameters — moderate drift near edges
-      const rand = () => 0.12 + Math.random() * (0.25 - 0.12)
-      const randSpeed = () => 0.14 + Math.random() * (0.56 - 0.14)
       labels.push({
         sprite,
         basePos,
-        amp: new THREE.Vector3(rand(), rand(), rand()),
+        amp,
         speed: new THREE.Vector3(randSpeed(), randSpeed(), randSpeed()),
         phase: new THREE.Vector3(
           Math.random() * Math.PI * 2,
@@ -257,6 +270,7 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
           Math.random() * Math.PI * 2,
         ),
         baseOpacity: 0.75 + Math.random() * 0.2,
+        baseScale: new THREE.Vector2(scale * aspect, scale),
       })
       spriteGroup.add(sprite)
     })
@@ -313,16 +327,22 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
     // ── Animation loop ─────────────────────────────────────
     const clock = new THREE.Clock()
     let raf = 0
-    const sphereRotSpeed = (18 * Math.PI) / 180 // ~18°/s — clearly visible spin
+    const sphereRotSpeed = (12 * Math.PI) / 180 // ~12°/s — visible but unhurried spin
 
     const animate = () => {
-      const t = clock.getElapsedTime()
+      // getDelta() also advances the clock's internal elapsed time, so read
+      // elapsedTime from it afterward rather than calling getElapsedTime()
+      // separately (that would consume its own near-zero delta each frame).
       const dt = clock.getDelta()
+      const t = clock.elapsedTime
 
-      // Slow Y-axis rotation of the glass shell
+      // Slow Y-axis rotation of the glass shell (labels are children, so
+      // they orbit along with it)
       sphere.rotation.y += sphereRotSpeed * dt
 
-      // Independent sinusoidal drift for each label
+      // Independent sinusoidal drift for each label, plus a depth cue so
+      // labels swinging toward the back of the sphere fade/shrink slightly —
+      // reinforces that they're floating inside the globe, not on top of it
       for (const l of labels) {
         l.sprite.position.x =
           l.basePos.x + Math.sin(t * l.speed.x + l.phase.x) * l.amp.x
@@ -330,9 +350,24 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
           l.basePos.y + Math.sin(t * l.speed.y + l.phase.y) * l.amp.y
         l.sprite.position.z =
           l.basePos.z + Math.sin(t * l.speed.z + l.phase.z) * l.amp.z
-        // Subtle opacity pulse
+
+        // Local z rotated by the sphere's current spin, giving depth
+        // relative to the camera (which looks down -Z at the sphere)
+        const worldZ =
+          l.sprite.position.x * Math.sin(sphere.rotation.y) +
+          l.sprite.position.z * Math.cos(sphere.rotation.y)
+        const depth = THREE.MathUtils.clamp((worldZ + 1.8) / 3.6, 0, 1)
+
         const mat = l.sprite.material as THREE.SpriteMaterial
-        mat.opacity = l.baseOpacity + Math.sin(t * 1.5 + l.phase.x) * 0.12
+        const pulse = l.baseOpacity + Math.sin(t * 1.5 + l.phase.x) * 0.12
+        mat.opacity = pulse * (0.4 + 0.6 * depth)
+
+        const depthScale = 0.82 + 0.3 * depth
+        l.sprite.scale.set(
+          l.baseScale.x * depthScale,
+          l.baseScale.y * depthScale,
+          1,
+        )
       }
 
       // Gentle particle rotation

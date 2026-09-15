@@ -74,7 +74,6 @@ const COURSES: Course[] = [
       { title: 'Classical Machine Learning', topics: 'Supervised: Regression, SVM, Decision Trees, Random Forests, XGBoost · Unsupervised: K-Means, DBSCAN, PCA · Model evaluation & cross-validation · Feature engineering & selection' },
       { title: 'Deep Learning', topics: 'Neural network architectures · CNNs for image recognition · RNNs & LSTMs for sequences · Attention mechanism & Transformers · Transfer learning & fine-tuning' },
       { title: 'Natural Language Processing', topics: 'Text preprocessing & embeddings · BERT, GPT & LLM fundamentals · Prompt engineering · RAG (Retrieval-Augmented Generation) · LangChain & vector databases' },
-      { title: 'Computer Vision', topics: 'Image classification & preprocessing · Object detection (YOLO, Faster R-CNN) · Image segmentation · OpenCV essentials · Real-time inference' },
       { title: 'MLOps & Deployment', topics: 'Experiment tracking (MLflow) · Model versioning · REST API serving with FastAPI · Docker containers for ML · CI/CD for ML pipelines · Monitoring & drift detection' },
     ],
     footer: [
@@ -199,10 +198,13 @@ export default function Courses() {
                     ))}
                   </div>
                 </div>
-                <div className="expand-btn">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <path d="M6 9l6 6 6-6"/>
-                  </svg>
+                <div className="expand-control">
+                  <div className="expand-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                  </div>
+                  <span className="expand-hand" aria-hidden="true">👆</span>
                 </div>
               </div>
               <div className="course-body">

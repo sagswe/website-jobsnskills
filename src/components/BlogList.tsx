@@ -4,6 +4,13 @@ import Footer from './Footer'
 
 const SAMPLE_POSTS = [
   {
+    slug: 'transformer-block',
+    title: 'Inside a Transformer Block',
+    excerpt: 'A code-first, shape-by-shape tour of causal multi-head attention, feed-forward networks, residual paths, and pre-normalization.',
+    date: '2026-09-15',
+    tags: ['transformers', 'pytorch', 'ai'],
+  },
+  {
     slug: 'hello-world',
     title: 'Getting Started with Python: Your First Week',
     excerpt: 'A practical guide to kickstart your Python programming journey with hands-on exercises and real-world examples.',

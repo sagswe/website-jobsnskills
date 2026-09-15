@@ -10,6 +10,7 @@ import Footer from './components/Footer'
 import IntroAnimation from './components/IntroAnimation'
 import BlogList from './components/BlogList'
 import BlogPost from './components/BlogPost'
+import TransformerBlockPost from './components/TransformerBlockPost'
 
 function HomePage({
   theme,
@@ -94,6 +95,10 @@ export default function App() {
             introComplete={introComplete}
           />
         }
+      />
+      <Route
+        path="/blog/transformer-block"
+        element={<TransformerBlockPost />}
       />
       <Route
         path="/blog/:slug"

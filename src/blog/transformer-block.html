@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A code-first walkthrough of the decoder transformer block implemented in learning-llm.">
+  <title>Inside a Transformer Block — learning-llm</title>
+  <style>
+    :root {
+      --ink: #17211b;
+      --muted: #5f6f65;
+      --paper: #f7f3e8;
+      --panel: #fffdf6;
+      --line: #d9d1bd;
+      --green: #175c46;
+      --green-soft: #dceadf;
+      --orange: #d66b2c;
+      --purple: #6656a3;
+      --code: #17241f;
+      --code-ink: #e9f0ea;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 15% 5%, rgba(214, 107, 44, .10), transparent 24rem),
+        linear-gradient(90deg, rgba(23, 92, 70, .035) 1px, transparent 1px),
+        linear-gradient(rgba(23, 92, 70, .035) 1px, transparent 1px),
+        var(--paper);
+      background-size: auto, 32px 32px, 32px 32px, auto;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.7;
+    }
+
+    a { color: var(--green); text-underline-offset: 3px; }
+    .shell { width: min(1120px, calc(100% - 36px)); margin: 0 auto; }
+
+    header { padding: 76px 0 54px; border-bottom: 1px solid var(--line); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin-bottom: 18px;
+      color: var(--green); font-size: .77rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 28px; height: 3px; background: var(--orange); border-radius: 9px; }
+    h1, h2, h3 { line-height: 1.12; letter-spacing: -.035em; }
+    h1 { max-width: 880px; margin: 0; font-family: Georgia, serif; font-size: clamp(3.2rem, 8vw, 6.9rem); font-weight: 500; }
+    h1 em { color: var(--green); font-style: normal; }
+    .dek { max-width: 720px; margin: 24px 0 0; color: var(--muted); font-size: clamp(1.08rem, 2vw, 1.35rem); }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 28px; color: var(--muted); font-size: .88rem; }
+    .meta span + span::before { content: "◆"; margin-right: 20px; color: var(--orange); font-size: .6rem; }
+
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 72px; padding: 64px 0 100px; }
+    article { min-width: 0; }
+    aside { order: 2; }
+    nav { position: sticky; top: 24px; border-left: 2px solid var(--line); padding-left: 20px; }
+    nav strong { display: block; margin-bottom: 12px; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+    nav a { display: block; padding: 5px 0; color: var(--muted); font-size: .9rem; text-decoration: none; }
+    nav a:hover { color: var(--green); }
+
+    h2 { margin: 82px 0 18px; font-family: Georgia, serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; }
+    h2:first-child { margin-top: 0; }
+    h3 { margin: 42px 0 12px; font-size: 1.2rem; }
+    p { margin: 0 0 20px; }
+    .lead::first-letter { float: left; margin: .08em .11em 0 0; color: var(--orange); font-family: Georgia, serif; font-size: 4rem; line-height: .75; }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .9em; }
+    p code, li code { padding: .12em .35em; color: var(--green); background: var(--green-soft); border-radius: 5px; }
+
+    .callout {
+      margin: 30px 0; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line);
+      border-left: 5px solid var(--orange); border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .callout strong { display: block; margin-bottom: 6px; color: var(--orange); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+
+    .diagram { margin: 34px 0; padding: 18px; overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .diagram svg { display: block; width: 100%; height: auto; }
+    .diagram figcaption { padding: 12px 8px 2px; color: var(--muted); font-size: .84rem; }
+    .flow { fill: none; stroke: var(--orange); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 8 10; animation: march 1.5s linear infinite; }
+    .residual { fill: none; stroke: var(--green); stroke-width: 3; }
+    @keyframes march { to { stroke-dashoffset: -36; } }
+
+    .code-card { margin: 30px 0; overflow: hidden; background: var(--code); border-radius: var(--radius); box-shadow: 0 18px 40px rgba(23, 33, 27, .13); }
+    .code-head { display: flex; justify-content: space-between; gap: 16px; padding: 12px 18px; color: #b8c8be; background: rgba(255,255,255,.035); border-bottom: 1px solid rgba(255,255,255,.08); font-size: .76rem; }
+    pre { margin: 0; padding: 22px; overflow-x: auto; color: var(--code-ink); line-height: 1.58; tab-size: 4; }
+    pre code { font-size: .83rem; }
+    .kw { color: #dca8ff; } .fn { color: #8fd9ff; } .cm { color: #91aa9a; } .st { color: #ffd28e; }
+
+    .shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0; }
+    .shape { padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+    .shape b { display: block; color: var(--green); font-family: "SFMono-Regular", monospace; font-size: 1rem; }
+    .shape span { color: var(--muted); font-size: .82rem; }
+    .equation { margin: 28px 0; padding: 22px; color: var(--green); text-align: center; background: var(--green-soft); border-radius: var(--radius); font: 1.05rem/1.7 Georgia, serif; overflow-x: auto; }
+
+    .steps { padding: 0; list-style: none; counter-reset: step; }
+    .steps li { position: relative; margin: 20px 0; padding-left: 54px; }
+    .steps li::before {
+      counter-increment: step; content: counter(step); position: absolute; left: 0; top: 2px;
+      display: grid; width: 34px; height: 34px; place-items: center; color: white; background: var(--green); border-radius: 50%; font-weight: 800;
+    }
+    footer { padding: 30px 0 50px; color: var(--muted); border-top: 1px solid var(--line); font-size: .85rem; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; gap: 0; }
+      aside { display: none; }
+      .shape-grid { grid-template-columns: 1fr; }
+      header { padding-top: 48px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .flow { animation: none; }
+    }
+  .lab {padding:24px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.controls {display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:20px}
+button,select {font:inherit;padding:7px 10px;border:1px solid var(--green);border-radius:6px;background:white;color:var(--green)}
+button {cursor:pointer} button:hover {background:var(--green-soft)} :focus-visible {outline:3px solid var(--orange);outline-offset:3px}
+.table-scroll {overflow-x:auto} table {border-collapse:collapse;width:100%;font-size:.8rem;font-variant-numeric:tabular-nums} th,td {padding:9px;text-align:left;border-bottom:1px solid var(--line)} caption {text-align:left;color:var(--muted);margin-bottom:10px}
+.lab svg {width:100%;height:auto} .lab-note {font-size:.8rem;color:var(--muted)} .selected-row {background:var(--green-soft)}
+.flow {animation:none} .lab.running .signal {stroke-dasharray:7 6;animation:march 1.5s linear infinite}
+@media(prefers-reduced-motion:reduce){.lab.running .signal {animation:none}}
+.num {color:#ffc486} .op {color:#a5dbe8} .self {color:#f3b3c8}
+</style>
+</head>
+<body>
+  <header>
+    <div class="shell">
+      <div class="eyebrow">learning-llm · implementation note</div>
+      <h1>Inside a <em>Transformer Block</em></h1>
+      <p class="dek">A shape-by-shape tour of the repository’s decoder block: causal multi-head attention, a position-wise feed-forward network, two residual paths, and pre-normalization.</p>
+      <p class="source-note">This walkthrough is derived from the Transformer block implementation in <a href="https://github.com/sagswe/llm">github.com/sagswe/llm</a>. The excerpts below follow the source files in this workspace.</p>
+      <div class="meta"><span>Code-first walkthrough</span><span>PyTorch 2.2</span><span>Scope: one block</span></div>
+    </div>
+  </header>
+
+  <main class="shell layout">
+    <aside>
+      <nav aria-label="On this page"><strong>On this page</strong><a href="#history">A brief history</a><a href="#overview">The block</a><a href="#forward-flow">Follow the forward calls</a><a href="#attention">Inside attention</a><a href="#lab">Interactive attention</a><a href="#heads">Multiple heads</a><a href="#ffn">Feed-forward</a><a href="#normalization">Assembling the block</a><a href="#check">Verification</a></nav>
+    </aside>
+
+    <article><section id="history"><h2>How attention became the architecture</h2><p class="lead">In 2017, Ashish Vaswani and colleagues introduced the Transformer in <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. Sequence models commonly relied on recurrent networks, which carried a state from one position to the next. The Transformer instead used attention to connect positions directly, making computation across a supplied sequence more parallelizable.</p><p>The original architecture addressed translation with an encoder and a decoder. Its decoder used masked self-attention to prevent access to future positions. This repository isolates that causal attention mechanism inside a transformer block, together with a feed-forward network, normalization, and residual connections.</p><p>Our block uses <em>pre-normalization</em>: LayerNorm comes before each sublayer. The original paper placed normalization after the residual addition. Keep that distinction in mind when comparing diagrams.</p></section><section id="overview"><h2>One block, two kinds of work</h2><p>A block receives floating-point hidden states with shape <code>(B, T, C)</code>: B independent sequences, T positions per sequence, and C features per position. These are already feature vectors from embeddings or a previous block, not raw text or integer token IDs. Inside attention, H is the number of heads and each head has width <code>D = C / H</code>.</p>
+<h3>Work 1: attention gathers information from other positions</h3>
+<p>Consider the four positions “The cat sat down.” At “sat,” causal attention can gather information from “The,” “cat,” and “sat,” but cannot read “down.” Each head learns queries and keys to compute input-dependent weights, then uses those weights to combine value vectors. This is how the representation at one position gains context from permitted positions. These word labels illustrate positions; an untrained head has no guaranteed linguistic behavior.</p>
+<h3>Work 2: the feed-forward network transforms the gathered features</h3>
+<p>After the attention update is added, the MLP works on each position’s updated feature vector separately. At “sat,” it expands C features to 4C, applies GELU, and projects back to C. It can combine and transform the context already present in that vector, but it cannot directly read another position. The same learned MLP is used at every position; “independently” refers to the data flow, not separate parameters for each token.</p>
+<p>Attention therefore mixes across the <em>sequence axis T</em>, while the feed-forward network transforms along the <em>feature axis C</em>. Attention also uses feature projections, but its weighted sum is the operation that connects positions. Both branches return <code>(B, T, C)</code> updates, so the block can add them to the residual stream.</p>
+<div class="equation">x₁ = x + Attention(LayerNorm₁(x))<br>x₂ = x₁ + FeedForward(LayerNorm₂(x₁))</div>
+<p>LayerNorm prepares the input to each branch; the additions preserve a direct path for the existing features and gradients. The second branch receives the stream <em>after</em> attention has updated it.</p><figure class="diagram">
+          <svg viewBox="0 0 780 800" role="img" aria-labelledby="block-title block-desc">
+<title id="block-title">TransformerBlock.forward: input, two updates, and outputs</title>
+<desc id="block-desc">Read from top to bottom. Input x has shape B, T, C. Inside TransformerBlock, LayerNorm 1 and multi-head attention produce an update added to the original x. LayerNorm 2 and the feed-forward network produce an update added to the post-attention stream x1. Output x2 has shape B, T, C; attention weights B, H, T, T are returned separately.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#d66b2c"/></marker><marker id="green-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#175c46"/></marker></defs>
+<g font-family="Inter, sans-serif" text-anchor="middle">
+<rect x="55" y="80" width="670" height="630" rx="18" fill="none" stroke="#175c46" stroke-dasharray="6 5"/>
+<text x="200" y="106" fill="#175c46" font-size="20" font-weight="700">TransformerBlock</text>
+<text x="390" y="28" font-size="18" fill="#17211b">Input: hidden_states x · (B, T, C)</text>
+<text x="390" y="52" font-size="14" fill="#5f6f65">Existing floating-point token features · read top to bottom</text>
+<path class="flow" d="M390 60 V149" marker-end="url(#arrow)"/>
+<circle cx="390" cy="128" r="4" fill="#175c46"/>
+<path class="residual" d="M390 128 H125 V340 H363" marker-end="url(#green-arrow)"/>
+<text x="103" y="236" transform="rotate(-90 103 236)" font-size="15" fill="#175c46">original x · (B, T, C)</text>
+<rect x="250" y="155" width="280" height="50" rx="12" fill="#dceadf"/><text x="390" y="186" font-size="18">1 · LayerNorm₁</text>
+<path class="flow" d="M390 206 V236" marker-end="url(#arrow)"/>
+<rect x="220" y="242" width="340" height="60" rx="12" fill="#fffdf6" stroke="#d9d1bd"/>
+<text x="390" y="267" font-size="18">2 · MultiHeadSelfAttention</text><text x="390" y="290" font-size="14">H heads → concatenate → project</text>
+<path class="flow" d="M390 303 V313" marker-end="url(#arrow)"/>
+<circle cx="390" cy="340" r="24" fill="#d66b2c"/><text x="390" y="348" font-size="25" fill="white">+</text>
+<text x="540" y="346" font-size="14">3 · x₁ = x + update</text>
+<path class="flow" d="M390 365 V429" marker-end="url(#arrow)"/>
+<circle cx="390" cy="393" r="4" fill="#175c46"/>
+<path class="residual" d="M390 393 H635 V617 H417" marker-end="url(#green-arrow)"/>
+<text x="661" y="510" transform="rotate(90 661 510)" font-size="15" fill="#175c46">updated x₁ · (B, T, C)</text>
+<rect x="250" y="435" width="280" height="50" rx="12" fill="#dceadf"/><text x="390" y="466" font-size="18">4 · LayerNorm₂</text>
+<path class="flow" d="M390 486 V516" marker-end="url(#arrow)"/>
+<rect x="220" y="522" width="340" height="60" rx="12" fill="#fffdf6" stroke="#d9d1bd"/>
+<text x="390" y="547" font-size="18">5 · FeedForward</text><text x="390" y="570" font-size="14">C → 4C → GELU → C → dropout</text>
+<path class="flow" d="M390 583 V590" marker-end="url(#arrow)"/>
+<circle cx="390" cy="617" r="24" fill="#d66b2c"/><text x="390" y="625" font-size="25" fill="white">+</text>
+<text x="227" y="623" font-size="14">6 · x₂ = x₁ + update</text>
+<path class="flow" d="M390 642 V736" marker-end="url(#arrow)"/>
+<text x="390" y="763" font-size="18">Output: hidden_states x₂ · (B, T, C)</text>
+<text x="390" y="790" font-size="14" fill="#5f6f65">Also returned: attention_weights · (B, H, T, T) · for inspection</text>
+</g></svg>
+<figcaption>The dashed boundary encloses one TransformerBlock. Orange arrows show execution downward; green paths bypass normalization and the corresponding sublayer. The first skip carries x, and the second carries x₁. The block returns hidden states plus separate attention weights.</figcaption>
+        </figure><p>First we trace execution from the block into its child modules and back. Then we examine each file in small, source-order excerpts. The excerpt headers identify their file and line range; the surrounding prose supplies the annotations. These fragments retain their original indentation and belong together in their source file.</p><h3>Concrete dimensions: GPT-2 small</h3><p>Use GPT-2 small as a size reference: <strong>there are 12 attention heads inside each transformer block</strong>, each with <code>head_width = 768 / 12 = 64</code>. GPT-2 small has 12 blocks in sequence; the 12 heads are separate computations <em>within</em> each block. Its model width is 768 and its maximum context length is 1,024. These are the <a href="https://huggingface.co/openai-community/gpt2/blob/1a43f7d38310adb1a52f267670dc678fafaa3db2/config.json">published GPT-2 small dimensions</a>; we use them as an architectural reference, not as a claim that this educational block reproduces every GPT-2 detail.</p><div class="table-scroll"><table><caption>Assumptions for the GPT-2-sized shape walkthrough</caption><thead><tr><th>Name</th><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td><code>batch_size</code></td><td>8</td><td>Our example choice: eight independent sequences</td></tr><tr><td><code>sequence_length</code></td><td>4</td><td>Our example choice: four positions in each sequence</td></tr><tr><td><code>model_width</code></td><td>768</td><td>Features at each position</td></tr><tr><td><code>number_of_heads</code></td><td>12</td><td>Heads in this one block</td></tr><tr><td><code>head_width</code></td><td>64</td><td>Features produced by each head</td></tr><tr><td><code>expansion_factor</code></td><td>4</td><td>Feed-forward hidden width: 3,072</td></tr><tr><td><code>dropout</code></td><td>0.0</td><td>Our walkthrough choice: disable dropout</td></tr></tbody></table></div><p>Batch size and actual sequence length are input choices, not fixed GPT-2 hyperparameters. The four positions keep the attention matrices readable while retaining GPT-2’s head count and feature widths. No information flows between the eight batch examples.</p></section><section id="forward-flow">
+<h2>Follow the input through the forward calls</h2>
+<p>Start at the top-level module with <code>block(hidden_states)</code>. PyTorch’s module call machinery invokes <code>TransformerBlock.forward(hidden_states)</code>; similarly, <code>self.attention(...)</code>, <code>head(...)</code>, and <code>self.feed_forward(...)</code> invoke the corresponding child’s <code>forward</code>. Use the module call syntax so PyTorch can handle registered hooks. Constructors create the layers; forward calls move data through them.</p>
+<div class="code-card"><div class="code-head">Runnable tiny CPU example · input to one block</div><pre><code>import torch
+from learning_llm.TransformerBlock import TransformerBlock
+
+torch.manual_seed(7)
+block = TransformerBlock(model_width=8, number_of_heads=2, dropout=0.0)
+block.eval()
+hidden_states = torch.randn(1, 4, 8)  # B=1, T=4, C=8; D=4
+
+with torch.no_grad():
+    output, attention_weights = block(hidden_states)
+
+assert output.shape == (1, 4, 8)
+assert attention_weights.shape == (1, 2, 4, 4)</code></pre></div>
+<p>Run this example in the project’s <code>uv run python</code> environment. The random input stands in for existing token features. Seeding makes this example repeatable; disabling dropout alone would not fix randomly initialized parameters or inputs.</p>
+<ol class="steps">
+<li><strong>Enter TransformerBlock.forward.</strong> The input <code>x</code> has shape <code>(1, 4, 8)</code>. The inner call <code>attention_normalization(x)</code> runs first and keeps that shape. The original x is saved by the residual data path.</li>
+<li><strong>Enter MultiHeadSelfAttention.forward.</strong> It receives the normalized tensor and calls each of two heads with that same <code>(1, 4, 8)</code> tensor.</li>
+<li><strong>Enter SelfAttentionHead.forward, then return.</strong> Each head projects Q, K, V to <code>(1, 4, 4)</code>, computes and causally masks scores, applies softmax and dropout, and multiplies the weights by V. It returns an output <code>(1, 4, 4)</code> and weights <code>(1, 4, 4)</code>. Those shapes happen to match here because T = D = 4; their axes mean different things.</li>
+<li><strong>Return from multi-head attention to the block.</strong> Concatenation produces <code>(1, 4, 8)</code>; output projection and dropout preserve it. Stacked weights have shape <code>(1, 2, 4, 4)</code>. The block unpacks the pair and computes <code>x₁ = x + attention_output</code>.</li>
+<li><strong>Enter FeedForward.forward.</strong> The block evaluates <code>feed_forward_normalization(x₁)</code> first. The MLP expands <code>(1, 4, 8)</code> to <code>(1, 4, 32)</code>, applies GELU, then projects back and applies dropout, returning <code>(1, 4, 8)</code>.</li>
+<li><strong>Return from the block.</strong> It computes <code>x₂ = x₁ + feed_forward_output</code>, then returns <code>(x₂, attention_weights)</code> to the original caller. For another block, pass <code>x₂</code>, not the entire tuple.</li>
+</ol>
+<p>The call chain descends from the block into attention and individual heads, then returns up to the block before entering the MLP. The detailed excerpts below explain the operations inside those calls.</p>
+</section><section id="attention"><h2>Queries ask. Keys match. Values contribute.</h2><p>Each head receives the <em>entire</em> input feature vector at every position. Three independently learned linear layers produce queries, keys, and values. A query describes what information a position seeks; a key describes what it can match; a value carries the information it can contribute. These are useful intuitions for learned vectors, not fixed linguistic roles.</p><p>Each projection changes the last dimension from <code>model_width</code> to <code>head_width</code>. PyTorch’s <code>Linear</code> includes a bias here: the query calculation is <code>hidden_states @ query_projection.weight.T + query_projection.bias</code>. Keys and values use their own parameters.</p><div class="equation">attention_scores = queries @ keys.transpose(-1, -2) / √head_width<br>attention_weights = softmax(causal_mask(attention_scores), last axis)<br>head_output = attention_weights @ values</div><p>The transpose swaps the sequence and feature axes of the keys. Matrix multiplication then compares every query position with every key position, separately for each batch example. The resulting shape is <code>(batch_size, sequence_length, sequence_length)</code>: rows are queries, columns are keys.</p><p>A dot product sums across <code>head_width</code> features. Under the usual independent, unit-variance assumption, its variance grows with that width. Dividing by its square root controls score scale and helps avoid an overly peaked softmax at initialization.</p><h3>Mask before softmax</h3><p>The lower triangle includes the diagonal: a position can attend to itself and earlier positions. Future scores become negative infinity. Softmax exponentiates and normalizes over key positions, so masked entries become exactly zero. Masking with zero scores would be incorrect: exp(0) is one, which still contributes probability.</p><h3>Imports for explicit attention math</h3>
+<p>These imports provide tensors, learned linear projections, dropout, and softmax. The head subclasses PyTorch’s Module so its parameters are registered and calling the instance invokes its forward method.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 1–8</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="1"><span class="kw">import</span> math
+
+<span class="kw">import</span> torch
+<span class="kw">from</span> torch<span class="op">.</span>nn <span class="kw">import</span> Dropout<span class="op">,</span> Linear<span class="op">,</span> Module
+
+<span class="kw">from</span> torch<span class="op">.</span>nn<span class="op">.</span>functional <span class="kw">import</span> softmax
+
+</code></pre></div>
+<h3>1. Build the causal mask</h3>
+<p>The scores have shape (B, T, T). This helper builds a Boolean (T, T) lower triangle on the same device, including the diagonal. The mask broadcasts across B; replacing disallowed scores with −∞ makes their later softmax weights zero. This helper is called from forward after the scores are computed.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 9–17</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="9"><span class="kw">def</span> <span class="fn">apply_causal_mask</span><span class="op">(</span>attention_scores<span class="op">)</span><span class="op">:</span>
+    <span class="st">&quot;&quot;&quot;Mask out future positions so each token can attend to the current and earlier positions.&quot;&quot;&quot;</span>
+    sequence_length <span class="op">=</span> attention_scores<span class="op">.</span><span class="fn">size</span><span class="op">(</span><span class="op">-</span><span class="num">1</span><span class="op">)</span>
+    causal_mask <span class="op">=</span> torch<span class="op">.</span><span class="fn">tril</span><span class="op">(</span>
+        torch<span class="op">.</span><span class="fn">ones</span><span class="op">(</span>sequence_length<span class="op">,</span> sequence_length<span class="op">,</span> device<span class="op">=</span>attention_scores<span class="op">.</span>device<span class="op">,</span> dtype<span class="op">=</span>torch<span class="op">.</span>bool<span class="op">)</span>
+    <span class="op">)</span>
+    <span class="kw">return</span> attention_scores<span class="op">.</span><span class="fn">masked_fill</span><span class="op">(</span><span class="op">~</span>causal_mask<span class="op">,</span> <span class="fn">float</span><span class="op">(</span><span class="st">&quot;-inf&quot;</span><span class="op">)</span><span class="op">)</span>
+
+</code></pre></div>
+<h3>2. Define what one head returns</h3>
+<p>A head reads all C features at each position and produces D features. Only the feature width changes; B and T stay fixed.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 18–25</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="18"><span class="kw">class</span> <span class="fn">SelfAttentionHead</span><span class="op">(</span>Module<span class="op">)</span><span class="op">:</span>
+    <span class="st">&quot;&quot;&quot;Map model-width inputs to one causal attention head&#x27;s output.
+
+    Shape:
+        (batch_size, sequence_length, model_width)
+        -&gt; (batch_size, sequence_length, head_width)
+    &quot;&quot;&quot;</span>
+</code></pre></div>
+<h3>3. Create three learned projections</h3>
+<p>Construction creates separate query, key, and value parameters, each mapping C → D. These layers are reused on every forward call; constructing the head does not yet process input data.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 26–33</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="26">    <span class="kw">def</span> <span class="fn">__init__</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> model_width<span class="op">,</span> head_width<span class="op">,</span> dropout<span class="op">=</span><span class="num">0.0</span><span class="op">)</span><span class="op">:</span>
+        <span class="fn">super</span><span class="op">(</span><span class="op">)</span><span class="op">.</span><span class="fn">__init__</span><span class="op">(</span><span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>head_width <span class="op">=</span> head_width
+        <span class="self">self</span><span class="op">.</span>query_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>model_width<span class="op">,</span> head_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>key_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>model_width<span class="op">,</span> head_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>value_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>model_width<span class="op">,</span> head_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>dropout <span class="op">=</span> <span class="fn">Dropout</span><span class="op">(</span>dropout<span class="op">)</span>
+</code></pre></div>
+<h3>4. Project the incoming hidden states</h3>
+<p>The block has already normalized these hidden states. Each Linear operates on the last axis, so queries, keys, and values all have shape (B, T, D). Each position uses the same projection parameters.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 34–40</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="34">    <span class="kw">def</span> <span class="fn">forward</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> hidden_states<span class="op">)</span><span class="op">:</span>
+        <span class="cm"># hidden_states: (batch_size, sequence_length, model_width)</span>
+        <span class="cm"># queries, keys, values: (batch_size, sequence_length, head_width)</span>
+        queries <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">query_projection</span><span class="op">(</span>hidden_states<span class="op">)</span>
+        keys <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">key_projection</span><span class="op">(</span>hidden_states<span class="op">)</span>
+        values <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">value_projection</span><span class="op">(</span>hidden_states<span class="op">)</span>
+</code></pre></div>
+<h3>5. Compare positions and hide the future</h3>
+<p>Transposing keys gives (B, D, T); the matrix product gives (B, T, T). Row t contains the scores of query t against all key positions. Dividing by √D controls score scale, then apply_causal_mask removes future positions.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 41–45</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="41">        <span class="cm"># Compare every query with every key:</span>
+        <span class="cm"># (batch_size, sequence_length, sequence_length).</span>
+        attention_scores <span class="op">=</span> <span class="op">(</span>queries <span class="op">@</span> <span class="self">self</span><span class="op">.</span><span class="fn">transpose_last_two_dims</span><span class="op">(</span>keys<span class="op">)</span><span class="op">)</span> <span class="op">/</span> math<span class="op">.</span><span class="fn">sqrt</span><span class="op">(</span><span class="self">self</span><span class="op">.</span>head_width<span class="op">)</span>
+        attention_scores <span class="op">=</span> <span class="fn">apply_causal_mask</span><span class="op">(</span>attention_scores<span class="op">)</span>
+</code></pre></div>
+<h3>6. Turn scores into weights</h3>
+<p>Softmax along dim=-1 normalizes over key positions separately for every query row. Dropout acts on these weights during training; with dropout disabled, each row sums to one.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 46–48</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="46">        attention_weights <span class="op">=</span> <span class="fn">softmax</span><span class="op">(</span>attention_scores<span class="op">,</span> dim<span class="op">=</span><span class="op">-</span><span class="num">1</span><span class="op">)</span>
+        attention_weights <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">dropout</span><span class="op">(</span>attention_weights<span class="op">)</span>
+</code></pre></div>
+<h3>7. Gather values and return to the caller</h3>
+<p>Multiplying (B, T, T) weights by (B, T, D) values sums across key positions. Each output position is a weighted mixture of permitted value vectors. The head returns both its (B, T, D) output and its (B, T, T) weights to MultiHeadSelfAttention.forward.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 49–55</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="49">        <span class="cm"># Weighted sum of values:</span>
+        <span class="cm"># (batch_size, sequence_length, sequence_length)</span>
+        <span class="cm"># @ (batch_size, sequence_length, head_width)</span>
+        <span class="cm"># -&gt; (batch_size, sequence_length, head_width).</span>
+        output <span class="op">=</span> attention_weights <span class="op">@</span> values
+        <span class="kw">return</span> output<span class="op">,</span> attention_weights
+</code></pre></div>
+<h3>Helper: swap the key axes</h3>
+<p>This method is called in step 5. It swaps only the last two dimensions, leaving the batch axis untouched; it does not change the values themselves.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/SelfAttentionHead.py · lines 56–59</div><pre><code data-source="src/learning_llm/SelfAttentionHead.py" data-start-line="56">    <span class="kw">def</span> <span class="fn">transpose_last_two_dims</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> tensor<span class="op">)</span><span class="op">:</span>
+        <span class="st">&quot;&quot;&quot;Transpose the last two dimensions of a tensor.&quot;&quot;&quot;</span>
+        <span class="kw">return</span> tensor<span class="op">.</span><span class="fn">transpose</span><span class="op">(</span><span class="op">-</span><span class="num">1</span><span class="op">,</span> <span class="op">-</span><span class="num">2</span><span class="op">)</span>
+</code></pre></div>
+<p>The final multiplication sums the value vectors using each query’s attention weights. It returns <code>(batch_size, sequence_length, head_width)</code>. Scores choose the proportions; values supply the content.</p><div class="callout"><strong>Inspecting weights correctly</strong>This implementation returns weights <em>after dropout</em>. Before dropout, each row sums to one. During training, dropout removes some entries and rescales the survivors, so a returned row need not sum to one. Use <code>eval()</code> or <code>dropout=0.0</code> when checking that invariant. Future entries stay zero.</div></section><section id="lab"><h2>Follow one query through attention</h2><p>Select a query position and step through the calculation. These fixed, two-dimensional vectors are illustrative projected queries, keys, and values, not learned language relationships. Dropout is disabled. Turn off the causal mask to see future positions enter the weighted sum.</p><div class="callout"><strong>Animation assumptions · a separate tiny example</strong><code>batch_size = 1</code>, <code>sequence_length = 4</code>, one displayed head, <code>head_width = 2</code>, and <code>dropout = 0.0</code>. This animation starts <em>after</em> projection, so it does not assume a model width or projection weights. The vectors below are chosen by hand. They are activations, not learned weight parameters. The word labels simply name the four positions.</div><div class="table-scroll"><table><caption>All fixed input vectors used by the animation</caption><thead><tr><th>Position</th><th>Query</th><th>Key</th><th>Value</th></tr></thead><tbody><tr><td>0 · The</td><td>[1, 0]</td><td>[1, 0]</td><td>[2, 0]</td></tr><tr><td>1 · cat</td><td>[0, 1]</td><td>[0, 1]</td><td>[0, 2]</td></tr><tr><td>2 · sat</td><td>[1, 1]</td><td>[1, 1]</td><td>[1, 3]</td></tr><tr><td>3 · down</td><td>[−1, 1]</td><td>[−1, 0]</td><td>[−2, 1]</td></tr></tbody></table></div><div class="lab"><div class="controls"><label>Query position <select id="query"><option value="0">0 · The</option><option value="1">1 · cat</option><option value="2" selected>2 · sat</option><option value="3">3 · down</option></select></label><label><input id="mask" type="checkbox" checked> Causal mask</label><button id="step" type="button">Next stage</button><button id="play" type="button">Play stages</button></div><p id="stage" aria-live="polite"></p><div class="table-scroll"><table><caption>One row of the attention matrix, expanded by key position</caption><thead><tr><th>Key position</th><th>Key vector</th><th>Query · key / √2</th><th>Masked score</th><th>Softmax weight</th><th>Value vector</th></tr></thead><tbody id="attention-rows"></tbody></table></div><svg id="attention-flow" viewBox="0 0 640 210" role="img" aria-labelledby="flow-title"><title id="flow-title">Attention weights flowing from values into the selected query output</title><g id="connections"></g></svg><p id="calculation" aria-live="polite"></p><p class="lab-note">All displayed values are rounded; calculations use full precision. The Python implementation computes every query row at once.</p><noscript>Enable JavaScript to explore the example. For query position 0 with the causal mask enabled, the weights are [1, 0, 0, 0], so the output equals the first value vector.</noscript></div><h3>Work through “sat” by hand</h3><p>The initial selection is position 2, “sat”, whose query is <code>[1, 1]</code>. Its dot products with the four keys are <code>[1, 1, 2, −1]</code>. Dividing by <code>√2</code> gives approximately <code>[0.707, 0.707, 1.414, −0.707]</code>. The causal mask replaces the last score with negative infinity because “down” is in the future.</p><p>Softmax converts <code>[0.707, 0.707, 1.414, −∞]</code> into approximately <code>[0.248, 0.248, 0.503, 0]</code>. For numerical stability, the animation subtracts the largest score before exponentiating; this leaves the softmax probabilities unchanged. PyTorch handles stable softmax internally.</p><div class="equation">output at “sat” ≈ 0.248 × [2, 0] + 0.248 × [0, 2]<br>+ 0.503 × [1, 3] + 0 × [−2, 1]<br>≈ [1.000, 2.007]</div><p>The same weight multiplies <em>every feature</em> in a given value vector. The output is a mixture, not the single value with the highest score. The rounded weights above may not add to exactly one; full-precision weights do.</p><p>Try position 0: with masking enabled, only its own key is allowed, so its weights are exactly <code>[1, 0, 0, 0]</code> and its output equals <code>[2, 0]</code>. Then disable masking: future values can contribute. Every query has its own row, and different rows generally produce different mixtures.</p></section><section id="heads"><h2>Let several heads learn different comparisons</h2><p>Set <code>head_width = model_width // number_of_heads</code>; the model width must divide evenly by the number of heads. Each head has its own projections, so each can learn a different comparison while seeing the same full input.</p><h3>Follow the data through all 12 heads</h3><p>Return to our GPT-2-sized example: <code>batch_size = 8</code>, <code>sequence_length = 4</code>, and <code>model_width = 768</code>. The normalized input has shape <code>(8, 4, 768)</code>. <strong>Every one of the 12 heads receives this same full tensor.</strong> We do not divide the input into twelve slices of 64 features; each head learns three projections from all 768 input features down to 64 output features.</p><figure class="diagram"><svg viewBox="0 0 760 510" role="img" aria-labelledby="heads-title heads-desc"><title id="heads-title">One input fans out to twelve attention heads</title><desc id="heads-desc">Each head receives shape 8 by 4 by 768 and outputs 8 by 4 by 64. All twelve outputs concatenate into 8 by 4 by 768, then pass through an output projection.</desc><g font-family="system-ui, sans-serif" text-anchor="middle"><rect x="160" y="10" width="440" height="55" rx="10" fill="#175c46"/><text x="380" y="43" fill="white" font-size="17">Same normalized input · (8, 4, 768)</text><path d="M380 65 L70 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="20" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="70" y="140" font-size="14">Head 1</text><text x="70" y="162" font-size="12">(8, 4, 64)</text><path d="M70 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L194 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="144" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="194" y="140" font-size="14">Head 2</text><text x="194" y="162" font-size="12">(8, 4, 64)</text><path d="M194 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L318 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="268" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="318" y="140" font-size="14">Head 3</text><text x="318" y="162" font-size="12">(8, 4, 64)</text><path d="M318 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L442 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="392" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="442" y="140" font-size="14">Head 4</text><text x="442" y="162" font-size="12">(8, 4, 64)</text><path d="M442 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L566 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="516" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="566" y="140" font-size="14">Head 5</text><text x="566" y="162" font-size="12">(8, 4, 64)</text><path d="M566 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L690 115" stroke="#175c46" opacity=".25" fill="none"/><rect x="640" y="115" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="690" y="140" font-size="14">Head 6</text><text x="690" y="162" font-size="12">(8, 4, 64)</text><path d="M690 179 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L70 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="20" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="70" y="245" font-size="14">Head 7</text><text x="70" y="267" font-size="12">(8, 4, 64)</text><path d="M70 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L194 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="144" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="194" y="245" font-size="14">Head 8</text><text x="194" y="267" font-size="12">(8, 4, 64)</text><path d="M194 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L318 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="268" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="318" y="245" font-size="14">Head 9</text><text x="318" y="267" font-size="12">(8, 4, 64)</text><path d="M318 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L442 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="392" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="442" y="245" font-size="14">Head 10</text><text x="442" y="267" font-size="12">(8, 4, 64)</text><path d="M442 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L566 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="516" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="566" y="245" font-size="14">Head 11</text><text x="566" y="267" font-size="12">(8, 4, 64)</text><path d="M566 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><path d="M380 65 L690 220" stroke="#175c46" opacity=".25" fill="none"/><rect x="640" y="220" width="100" height="64" rx="8" fill="#dceadf" stroke="#175c46"/><text x="690" y="245" font-size="14">Head 12</text><text x="690" y="267" font-size="12">(8, 4, 64)</text><path d="M690 284 L380 355" stroke="#d66b2c" opacity=".25" fill="none"/><rect x="145" y="355" width="470" height="55" rx="10" fill="#dceadf"/><text x="380" y="388" font-size="16">Concatenate 12 × 64 features → (8, 4, 768)</text><path d="M380 410 V445" stroke="#d66b2c" stroke-width="3"/><rect x="145" y="445" width="470" height="55" rx="10" fill="#175c46"/><text x="380" y="478" font-size="16" fill="white">Output projection · 768 → 768</text></g></svg><figcaption>All twelve heads are independent branches. The two rows are only for layout; no head feeds another head.</figcaption></figure><ol class="steps"><li><strong>Project within each head.</strong> Queries, keys, and values each have shape <code>(8, 4, 64)</code>. A projection’s PyTorch weight has shape <code>(64, 768)</code>, and its bias has shape <code>(64,)</code>. Every head owns separate parameters.</li><li><strong>Compare positions.</strong> Multiply <code>(8, 4, 64)</code> queries by transposed keys of shape <code>(8, 64, 4)</code>. This gives scores of shape <code>(8, 4, 4)</code>; divide by <code>√64 = 8</code>. Each example has a separate four-by-four matrix.</li><li><strong>Mask and normalize.</strong> Each head applies the same causal pattern, but its learned scores and resulting weights can differ. Softmax normalizes each query row over its permitted keys.</li><li><strong>Collect values.</strong> Multiply weights <code>(8, 4, 4)</code> by values <code>(8, 4, 64)</code>. Each head returns <code>(8, 4, 64)</code>.</li><li><strong>Concatenate, then mix.</strong> Join all 12 outputs along the last axis to obtain <code>(8, 4, 768)</code>. Concatenation preserves each head’s features; the learned <code>Linear(768, 768)</code> then combines information across heads at each position. Finally apply output dropout.</li><li><strong>Keep a separate inspection view.</strong> Stack the 12 weight matrices along a new head axis: <code>(8, 12, 4, 4)</code>. These weights are returned alongside the output; they are not concatenated into the residual stream.</li></ol><p>For a single example and position, concatenation lays out head 1’s 64 features, then head 2’s 64, continuing through head 12. One output feature can then be a learned weighted sum of all 768 concatenated features. Heads need not specialize in predetermined concepts: any distinct patterns emerge from their learned projections.</p><p>The Python loop evaluates the heads one after another, but there is no dependency between them. “Parallel heads” describes these independent branches; this implementation keeps them explicit for learning.</p><h3>Imports and shape contract</h3>
+<p>ModuleList keeps the heads registered as child modules. This class returns a model-width update plus a separate tensor of attention weights.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 1–17</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="1"><span class="kw">import</span> torch
+<span class="kw">from</span> torch<span class="op">.</span>nn <span class="kw">import</span> Dropout<span class="op">,</span> Linear<span class="op">,</span> Module<span class="op">,</span> ModuleList
+
+<span class="kw">from</span> <span class="op">.</span>SelfAttentionHead <span class="kw">import</span> SelfAttentionHead
+
+
+<span class="kw">class</span> <span class="fn">MultiHeadSelfAttention</span><span class="op">(</span>Module<span class="op">)</span><span class="op">:</span>
+    <span class="st">&quot;&quot;&quot;Run number_of_heads self-attention heads in parallel and combine their results.
+
+    Shapes:
+        input hidden_states:            (batch_size, sequence_length, model_width)
+        each head output:   (batch_size, sequence_length, head_width), where head_width = model_width / number_of_heads
+        concatenated heads: (batch_size, sequence_length, number_of_heads * head_width) = (batch_size, sequence_length, model_width)
+        attention attention_weights:  (batch_size, number_of_heads, sequence_length, sequence_length)
+
+    &quot;&quot;&quot;</span>
+</code></pre></div>
+<h3>1. Choose the width of each head</h3>
+<p>The divisibility check ensures D = C / H is an integer. In the GPT-2-sized example, C = 768 and H = 12, so each head produces D = 64 features.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 18–27</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="18">    <span class="kw">def</span> <span class="fn">__init__</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> model_width<span class="op">,</span> number_of_heads<span class="op">,</span> dropout<span class="op">=</span><span class="num">0.0</span><span class="op">)</span><span class="op">:</span>
+        <span class="fn">super</span><span class="op">(</span><span class="op">)</span><span class="op">.</span><span class="fn">__init__</span><span class="op">(</span><span class="op">)</span>
+
+        <span class="kw">if</span> model_width <span class="op">%</span> number_of_heads <span class="op">!=</span> <span class="num">0</span><span class="op">:</span>
+            <span class="kw">raise</span> <span class="fn">ValueError</span><span class="op">(</span>
+                <span class="st">f&quot;model_width ({model_width}) must be divisible by number_of_heads ({number_of_heads})&quot;</span>
+            <span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>number_of_heads <span class="op">=</span> number_of_heads
+        <span class="self">self</span><span class="op">.</span>head_width <span class="op">=</span> model_width <span class="op">//</span> number_of_heads
+</code></pre></div>
+<h3>2. Construct independent heads</h3>
+<p>Each iteration creates a new SelfAttentionHead with its own parameters. Every head will read the same full (B, T, C) input; the input is not sliced into H pieces.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 28–38</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="28">        <span class="self">self</span><span class="op">.</span>heads <span class="op">=</span> <span class="fn">ModuleList</span><span class="op">(</span>
+            <span class="op">[</span>
+                <span class="fn">SelfAttentionHead</span><span class="op">(</span>
+                    model_width<span class="op">,</span>
+                    <span class="self">self</span><span class="op">.</span>head_width<span class="op">,</span>
+                    dropout<span class="op">,</span>
+                <span class="op">)</span>
+                <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span><span class="op">(</span>number_of_heads<span class="op">)</span>
+            <span class="op">]</span>
+        <span class="op">)</span>
+</code></pre></div>
+<h3>3. Prepare the output projection</h3>
+<p>Concatenating H outputs restores width H × D = C. Linear(C, C) will mix features from different heads at each position; dropout follows that projection.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 39–42</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="39">        <span class="cm"># Mix information from all number_of_heads heads after concatenation.</span>
+        <span class="self">self</span><span class="op">.</span>output_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>model_width<span class="op">,</span> model_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>output_dropout <span class="op">=</span> <span class="fn">Dropout</span><span class="op">(</span>dropout<span class="op">)</span>
+</code></pre></div>
+<h3>4. Call each head with the same input</h3>
+<p>The lists collect each head’s result. Calling head(hidden_states) enters SelfAttentionHead.forward and returns here with an output of shape (B, T, D) and weights of shape (B, T, T). The heads are independent even though this teaching implementation runs them in a Python loop.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 43–55</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="43">    <span class="kw">def</span> <span class="fn">forward</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> hidden_states<span class="op">)</span><span class="op">:</span>
+        <span class="cm"># hidden_states has shape (batch_size, sequence_length, model_width).</span>
+        head_outputs <span class="op">=</span> <span class="op">[</span><span class="op">]</span>
+        head_attention_weights <span class="op">=</span> <span class="op">[</span><span class="op">]</span>
+
+        <span class="kw">for</span> head <span class="kw">in</span> <span class="self">self</span><span class="op">.</span>heads<span class="op">:</span>
+            head_output<span class="op">,</span> attention_weights <span class="op">=</span> <span class="fn">head</span><span class="op">(</span>hidden_states<span class="op">)</span>
+
+            <span class="cm"># head_output:       (batch_size, sequence_length, head_width)</span>
+            <span class="cm"># attention_weights: (batch_size, sequence_length, sequence_length)</span>
+            head_outputs<span class="op">.</span><span class="fn">append</span><span class="op">(</span>head_output<span class="op">)</span>
+            head_attention_weights<span class="op">.</span><span class="fn">append</span><span class="op">(</span>attention_weights<span class="op">)</span>
+</code></pre></div>
+<h3>5. Concatenate features, then mix them</h3>
+<p>torch.cat with dim=-1 joins the existing feature axes into (B, T, C). The learned output projection combines those features, and output dropout produces the attention update that the block will add to its residual stream.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 56–62</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="56">        <span class="cm"># Join the number_of_heads head outputs along their feature dimension:</span>
+        <span class="cm"># number_of_heads tensors of (batch_size, sequence_length, head_width) -&gt; (batch_size, sequence_length, number_of_heads * head_width) = (batch_size, sequence_length, model_width).</span>
+        concatenated_heads <span class="op">=</span> torch<span class="op">.</span><span class="fn">cat</span><span class="op">(</span>head_outputs<span class="op">,</span> dim<span class="op">=</span><span class="op">-</span><span class="num">1</span><span class="op">)</span>
+
+        output <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">output_projection</span><span class="op">(</span>concatenated_heads<span class="op">)</span>
+        output <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">output_dropout</span><span class="op">(</span>output<span class="op">)</span>
+</code></pre></div>
+<h3>6. Return the update and inspection weights</h3>
+<p>torch.stack creates a new head axis, giving weights of shape (B, H, T, T). Returning this pair resumes TransformerBlock.forward. The block adds only output to the residual stream.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/MultiHeadSelfAttention.py · lines 63–72</div><pre><code data-source="src/learning_llm/MultiHeadSelfAttention.py" data-start-line="63">        <span class="cm"># Keep the head dimension visible for inspection:</span>
+        <span class="cm"># number_of_heads tensors of (batch_size, sequence_length, sequence_length)</span>
+        <span class="cm"># -&gt; (batch_size, number_of_heads, sequence_length, sequence_length).</span>
+        attention_weights <span class="op">=</span> torch<span class="op">.</span><span class="fn">stack</span><span class="op">(</span>
+            head_attention_weights<span class="op">,</span>
+            dim<span class="op">=</span><span class="num">1</span><span class="op">,</span>
+        <span class="op">)</span>
+
+        <span class="kw">return</span> output<span class="op">,</span> attention_weights
+</code></pre></div>
+<p><code>ModuleList</code> registers the heads’ parameters with PyTorch. The explicit loop makes the independent head computations visible. Stacking their attention matrices preserves a separate head axis for inspection: <code>(batch_size, number_of_heads, sequence_length, sequence_length)</code>.</p></section><section id="ffn"><h2>Transform the features at each position</h2><p>After attention has collected information, the feed-forward network expands each token’s features to four times the model width, applies GELU, and projects back. GELU adds nonlinearity; without a nonlinear activation, the two linear transformations could collapse into a single affine transformation. The same network is applied at every position without mixing positions. With our GPT-2-sized example, the shape changes from <code>(8, 4, 768)</code> to <code>(8, 4, 3072)</code> and back to <code>(8, 4, 768)</code>.</p><h3>Imports and position-wise contract</h3>
+<p>This MLP transforms features within each position. Its parameters are shared across positions and batch examples, but it never sums or attends across the sequence axis.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/FeedForward.py · lines 1–16</div><pre><code data-source="src/learning_llm/FeedForward.py" data-start-line="1"><span class="kw">from</span> torch<span class="op">.</span>nn <span class="kw">import</span> Dropout<span class="op">,</span> GELU<span class="op">,</span> Linear<span class="op">,</span> Module
+
+
+<span class="kw">class</span> <span class="fn">FeedForward</span><span class="op">(</span>Module<span class="op">)</span><span class="op">:</span>
+    <span class="st">&quot;&quot;&quot;Apply a position-wise MLP without changing the tensor&#x27;s outer shape.
+
+    The same two-layer network is applied independently to every token:
+
+        (batch_size, sequence_length, model_width) -&gt; Linear(model_width, expansion_factor * model_width) -&gt; GELU
+                  -&gt; Linear(expansion_factor * model_width, model_width) -&gt; Dropout -&gt; (batch_size, sequence_length, model_width)
+
+    Expanding the feature dimension gives each token more capacity to transform
+    the information gathered by attention. The final projection returns to model_width so
+    the result can be added to the residual stream.
+    &quot;&quot;&quot;</span>
+</code></pre></div>
+<h3>1. Create the expansion and contraction</h3>
+<p>With expansion_factor=4, the hidden width is 4C. Two learned affine layers surround GELU, a nonlinear activation. Returning to C features makes the output compatible with the residual addition.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/FeedForward.py · lines 17–25</div><pre><code data-source="src/learning_llm/FeedForward.py" data-start-line="17">    <span class="kw">def</span> <span class="fn">__init__</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> model_width<span class="op">,</span> expansion_factor<span class="op">=</span><span class="num">4</span><span class="op">,</span> dropout<span class="op">=</span><span class="num">0.0</span><span class="op">)</span><span class="op">:</span>
+        <span class="fn">super</span><span class="op">(</span><span class="op">)</span><span class="op">.</span><span class="fn">__init__</span><span class="op">(</span><span class="op">)</span>
+        hidden_width <span class="op">=</span> expansion_factor <span class="op">*</span> model_width
+
+        <span class="self">self</span><span class="op">.</span>input_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>model_width<span class="op">,</span> hidden_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>activation <span class="op">=</span> <span class="fn">GELU</span><span class="op">(</span><span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>output_projection <span class="op">=</span> <span class="fn">Linear</span><span class="op">(</span>hidden_width<span class="op">,</span> model_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>dropout <span class="op">=</span> <span class="fn">Dropout</span><span class="op">(</span>dropout<span class="op">)</span>
+</code></pre></div>
+<h3>2. Expand features and apply GELU</h3>
+<p>The input is the second LayerNorm’s output. Linear maps (B, T, C) to (B, T, 4C), and GELU transforms those activations element by element. Nonlinearity lets the pair of projections express more than a single affine transformation.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/FeedForward.py · lines 26–31</div><pre><code data-source="src/learning_llm/FeedForward.py" data-start-line="26">    <span class="kw">def</span> <span class="fn">forward</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> hidden_states<span class="op">)</span><span class="op">:</span>
+        <span class="cm"># hidden_states:      (batch_size, sequence_length, model_width)</span>
+        <span class="cm"># hidden: (batch_size, sequence_length, expansion_factor * model_width)</span>
+        hidden <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">input_projection</span><span class="op">(</span>hidden_states<span class="op">)</span>
+        hidden <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">activation</span><span class="op">(</span>hidden<span class="op">)</span>
+</code></pre></div>
+<h3>3. Project back and return</h3>
+<p>The final projection maps (B, T, 4C) back to (B, T, C). After dropout, this tensor returns to TransformerBlock.forward as feed_forward_output. The residual addition belongs to the block, not this module.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/FeedForward.py · lines 32–35</div><pre><code data-source="src/learning_llm/FeedForward.py" data-start-line="32">        <span class="cm"># Return to model width so the transformer block can add its residual.</span>
+        output <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">output_projection</span><span class="op">(</span>hidden<span class="op">)</span>  <span class="cm"># (batch_size, sequence_length, model_width)</span>
+        <span class="kw">return</span> <span class="self">self</span><span class="op">.</span><span class="fn">dropout</span><span class="op">(</span>output<span class="op">)</span>
+</code></pre></div>
+</section><section id="normalization"><h2>Assemble the block with PyTorch LayerNorm</h2><p>We intentionally use <code>torch.nn.LayerNorm</code> for layer normalization to simplify and limit the implementation’s scope. This lets us focus on attention logic, head composition, and residual connections. Normalization is important; implementing its internals is simply outside this walkthrough.</p><p>For each token independently, LayerNorm computes a mean and variance across <code>model_width</code> features, normalizes with a small epsilon for stability, and applies learned scale and bias. It preserves the tensor shape and does not mix future positions into earlier ones. The two instances have separate learned parameters.</p><h3>Imports and the block’s contract</h3>
+<p>TransformerBlock composes the attention and feed-forward modules. It uses pre-normalization: each sublayer receives normalized features, while its residual branch retains the unnormalized stream.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 1–13</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="1"><span class="kw">from</span> torch<span class="op">.</span>nn <span class="kw">import</span> LayerNorm<span class="op">,</span> Module
+
+<span class="kw">from</span> <span class="op">.</span>FeedForward <span class="kw">import</span> FeedForward
+<span class="kw">from</span> <span class="op">.</span>MultiHeadSelfAttention <span class="kw">import</span> MultiHeadSelfAttention
+
+
+<span class="kw">class</span> <span class="fn">TransformerBlock</span><span class="op">(</span>Module<span class="op">)</span><span class="op">:</span>
+    <span class="st">&quot;&quot;&quot;Update a sequence with pre-normalized attention and a token-wise MLP.
+
+    PyTorch LayerNorm is intentional: normalization internals are outside
+    this implementation&#x27;s scope so attention and residual logic stay central.
+    &quot;&quot;&quot;</span>
+</code></pre></div>
+<h3>1. Construct the attention branch</h3>
+<p>LayerNorm(C) and MultiHeadSelfAttention(C, H) are stored as child modules. This setup creates parameters once; the input tensor arrives later through block(hidden_states).</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 14–22</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="14">    <span class="kw">def</span> <span class="fn">__init__</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> model_width<span class="op">,</span> number_of_heads<span class="op">,</span> dropout<span class="op">=</span><span class="num">0.0</span><span class="op">)</span><span class="op">:</span>
+        <span class="fn">super</span><span class="op">(</span><span class="op">)</span><span class="op">.</span><span class="fn">__init__</span><span class="op">(</span><span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>attention_normalization <span class="op">=</span> <span class="fn">LayerNorm</span><span class="op">(</span>model_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>attention <span class="op">=</span> <span class="fn">MultiHeadSelfAttention</span><span class="op">(</span>
+            model_width<span class="op">,</span>
+            number_of_heads<span class="op">,</span>
+            dropout<span class="op">,</span>
+        <span class="op">)</span>
+</code></pre></div>
+<h3>2. Construct the feed-forward branch</h3>
+<p>A separate LayerNorm and FeedForward(C, expansion_factor=4) prepare the second update. The two LayerNorm instances have independent learned scale and bias parameters.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 23–29</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="23">        <span class="self">self</span><span class="op">.</span>feed_forward_normalization <span class="op">=</span> <span class="fn">LayerNorm</span><span class="op">(</span>model_width<span class="op">)</span>
+        <span class="self">self</span><span class="op">.</span>feed_forward <span class="op">=</span> <span class="fn">FeedForward</span><span class="op">(</span>
+            model_width<span class="op">,</span>
+            expansion_factor<span class="op">=</span><span class="num">4</span><span class="op">,</span>
+            dropout<span class="op">=</span>dropout<span class="op">,</span>
+        <span class="op">)</span>
+</code></pre></div>
+<h3>3. Normalize, attend, and add the first residual</h3>
+<p>Python evaluates attention_normalization(hidden_states) before calling self.attention. That call visits MultiHeadSelfAttention.forward and every SelfAttentionHead.forward, then returns an update of shape (B, T, C). The addition uses the original hidden_states, not the normalized tensor.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 30–35</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="30">    <span class="kw">def</span> <span class="fn">forward</span><span class="op">(</span><span class="self">self</span><span class="op">,</span> hidden_states<span class="op">)</span><span class="op">:</span>
+        attention_output<span class="op">,</span> attention_weights <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">attention</span><span class="op">(</span>
+            <span class="self">self</span><span class="op">.</span><span class="fn">attention_normalization</span><span class="op">(</span>hidden_states<span class="op">)</span>
+        <span class="op">)</span>
+        hidden_states <span class="op">=</span> hidden_states <span class="op">+</span> attention_output
+</code></pre></div>
+<h3>4. Normalize the updated stream, transform, and add</h3>
+<p>At this point hidden_states already includes the attention update. Its normalized version enters FeedForward.forward. The returned (B, T, C) update is added to this post-attention stream, so the second residual skips only the feed-forward branch.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 36–40</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="36">        feed_forward_output <span class="op">=</span> <span class="self">self</span><span class="op">.</span><span class="fn">feed_forward</span><span class="op">(</span>
+            <span class="self">self</span><span class="op">.</span><span class="fn">feed_forward_normalization</span><span class="op">(</span>hidden_states<span class="op">)</span>
+        <span class="op">)</span>
+        hidden_states <span class="op">=</span> hidden_states <span class="op">+</span> feed_forward_output
+</code></pre></div>
+<h3>5. Return to whoever called the block</h3>
+<p>The updated (B, T, C) hidden states can feed the next block. The (B, H, T, T) attention weights are returned for inspection; they are not the next block’s input.</p>
+<div class="code-card"><div class="code-head">src/learning_llm/TransformerBlock.py · lines 41–45</div><pre><code data-source="src/learning_llm/TransformerBlock.py" data-start-line="41">        <span class="cm"># Hidden states: (batch_size, sequence_length, model_width).</span>
+        <span class="cm"># Weights: (batch_size, number_of_heads, sequence_length, sequence_length).</span>
+        <span class="cm"># Weights are returned for inspection; the next block needs hidden states.</span>
+        <span class="kw">return</span> hidden_states<span class="op">,</span> attention_weights
+</code></pre></div>
+<p>The first addition keeps the original hidden states and adds the attention update. The second keeps that updated stream and adds the feed-forward update. These direct residual paths allow information and gradients to pass around the sublayers. Only the hidden states are needed by a subsequent block; the attention weights are returned here to make the computation inspectable.</p></section><section id="check"><h2>Check the logic, not just the shape</h2><p>The focused checks in <code>tests/test_transformer_block.py</code> use tiny, seeded CPU tensors. They compare one head against PyTorch’s scaled dot-product attention, verify zero weight above the diagonal and unit row sums with dropout disabled, and confirm that changing future inputs leaves earlier block outputs unchanged. They also check that gradients reach the input and every learned parameter.</p><div class="code-card"><pre><code><span class="fn">uv run python</span> <span class="st">-m unittest discover -s tests</span></code></pre></div><p>Renaming the implementation makes the math easier to follow: constructor keywords now include <code>model_width</code>, <code>number_of_heads</code>, <code>head_width</code>, and <code>expansion_factor</code>. Projection and sublayer attributes also have descriptive names; existing code using the old keyword or attribute names, and old checkpoint keys, needs updating.</p></section></article>
+  </main>
+
+  <footer><div class="shell">Implementation walkthrough · One causal transformer block · Historical source: <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017</a></div></footer>
+<script>
+(() => {
+  const queries = [[1,0],[0,1],[1,1],[-1,1]];
+  const keys = [[1,0],[0,1],[1,1],[-1,0]];
+  const values = [[2,0],[0,2],[1,3],[-2,1]];
+  const tokens = ['The','cat','sat','down'];
+  const names = ['1 / 4 · Compare queries with keys','2 / 4 · Mask future positions','3 / 4 · Normalize scores with softmax','4 / 4 · Sum the weighted value vectors'];
+  const queryControl = document.querySelector('#query');
+  const maskControl = document.querySelector('#mask');
+  const playControl = document.querySelector('#play');
+  let stage = 0;
+  let timer = null;
+  const format = number => Number.isFinite(number) ? number.toFixed(3) : '−∞';
+  function render() {
+    const selected = Number(queryControl.value);
+    const query = queries[selected];
+    const scores = keys.map(key => (query[0]*key[0]+query[1]*key[1])/Math.sqrt(2));
+    const masked = scores.map((score,index) => maskControl.checked && index > selected ? -Infinity : score);
+    const maximum = Math.max(...masked);
+    const exponentials = masked.map(score => Math.exp(score-maximum));
+    const total = exponentials.reduce((sum,value) => sum+value,0);
+    const weights = exponentials.map(value => value/total);
+    const output = [0,1].map(feature => weights.reduce((sum,weight,index) => sum+weight*values[index][feature],0));
+    document.querySelector('#stage').textContent = `${names[stage]} · query ${selected}: [${query.join(', ')}]`;
+    document.querySelector('#attention-rows').innerHTML = keys.map((key,index) => `<tr class="${index===selected?'selected-row':''}"><th scope="row">${index} · ${tokens[index]}</th><td>[${key.join(', ')}]</td><td>${format(scores[index])}</td><td>${stage>=1?format(masked[index]):'—'}</td><td>${stage>=2?format(weights[index]):'—'}</td><td>[${values[index].join(', ')}]</td></tr>`).join('');
+    document.querySelector('#connections').innerHTML = values.map((value,index) => {
+      const horizontal = 80+index*160;
+      return `<path class="signal" d="M${horizontal} 55 L320 158" fill="none" stroke="#175c46" stroke-width="${1+weights[index]*9}" opacity="${stage===3?weights[index]>0?0.25+weights[index]*0.75:0:0}"/><rect x="${horizontal-64}" y="5" width="128" height="48" rx="8" fill="#dceadf"/><text x="${horizontal}" y="25" text-anchor="middle" font-size="13">${index} · ${tokens[index]}</text><text x="${horizontal}" y="43" text-anchor="middle" font-size="12">value [${value.join(', ')}]</text>`;
+    }).join('')+`<rect x="185" y="158" width="270" height="44" rx="10" fill="#175c46"/><text x="320" y="185" text-anchor="middle" fill="white" font-size="14">${stage===3?`Output [${output.map(format).join(', ')}]`:'Weighted sum appears at stage 4'}</text>`;
+    document.querySelector('#calculation').textContent = stage===3
+      ? `${weights.map((weight,index)=>`${format(weight)} × [${values[index].join(', ')}]`).join(' + ')} = [${output.map(format).join(', ')}]. Line thickness represents attention weight.`
+      : ['Dot products compare the selected query with all four keys.','The mask replaces future scores with −∞; the current position is allowed.','Softmax runs across key positions. The weights sum to 1; masked positions receive 0.'][stage];
+  }
+  function stop() { clearInterval(timer); timer=null; playControl.textContent='Play stages'; document.querySelector('.lab').classList.remove('running'); }
+  queryControl.addEventListener('change',render);
+  maskControl.addEventListener('change',render);
+  document.querySelector('#step').addEventListener('click',()=>{stop();stage=(stage+1)%4;render();});
+  playControl.addEventListener('click',()=>{
+    if(timer){stop();return;}
+    if(stage===3)stage=0;
+    render();playControl.textContent='Pause';document.querySelector('.lab').classList.add('running');
+    timer=setInterval(()=>{stage++;render();if(stage===3)stop();},1800);
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+  render();
+})();
+</script>
+</body>
+</html>

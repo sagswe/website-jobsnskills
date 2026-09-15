@@ -524,15 +524,33 @@ nav {
 .badge.green  { background: rgba(52,211,153,0.12); color: var(--green); }
 .badge.orange { background: rgba(251,146,60,0.12); color: var(--orange); }
 .badge.pink   { background: rgba(244,114,182,0.12); color: var(--pink); }
+.expand-control {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  flex-shrink: 0;
+}
 .expand-btn {
   width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
   display: grid; place-items: center; background: var(--card2);
   color: var(--t3); transition: all var(--transition);
   margin-top: 4px;
 }
+.expand-hand {
+  font-size: 1.8rem; line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.18));
+  animation: point-at-expand 1s ease-in-out infinite;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+@keyframes point-at-expand {
+  0%, 100% { transform: translateY(3px); }
+  50% { transform: translateY(-2px); }
+}
 .expand-btn svg { width: 16px; height: 16px; transition: transform 0.35s cubic-bezier(0.16,1,0.3,1); }
 .course-card.open .expand-btn svg { transform: rotate(180deg); }
 .course-card.open .expand-btn { color: var(--accent); background: var(--badge-bg); }
+.course-card.open .expand-hand { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .expand-hand { animation: none; }
+}
 .course-body {
   max-height: 0; overflow: hidden;
   transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1);
@@ -646,7 +664,7 @@ nav {
 /* ── MAP ─────────────────────────────────────────────────── */
 .map-embed {
   border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
-  height: 220px; margin-top: 20px;
+  height: 320px; margin-top: 20px;
 }
 .map-embed iframe { width: 100%; height: 100%; border: none; filter: grayscale(0.3); }
 
@@ -792,6 +810,13 @@ footer {
 .blog-page {
   padding-top: 68px;
   min-height: 100vh;
+}
+
+.standalone-blog-post {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  border: 0;
 }
 
 /* Header */

@@ -64,10 +64,19 @@ export default function Tools() {
             <span
               key={i}
               className={`tool-pill will-anim-left${gridVisible ? ' in-view' : ''}`}
-              style={{ '--anim-delay': `${i * 0.04}s` } as React.CSSProperties}
+              style={{
+                '--anim-delay': `${i * 0.04}s`,
+                '--tool-color': tool.color,
+                '--tool-float-delay': `${i * -0.38}s`,
+                '--tool-cloud-delay': `${i * -0.57}s`,
+                '--tool-tilt-start': `${i % 2 === 0 ? -1.4 : 1.4}deg`,
+                '--tool-tilt-end': `${i % 2 === 0 ? 1.2 : -1.2}deg`,
+              } as React.CSSProperties}
             >
-              <span className="dot" style={{ background: tool.color }} />
-              {tool.name}
+              <span className="tool-pill-inner">
+                <span className="dot" />
+                <span className="tool-name">{tool.name}</span>
+              </span>
             </span>
           ))}
         </div>

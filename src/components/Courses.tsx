@@ -67,13 +67,14 @@ const COURSES: Course[] = [
     badges: [
       { label: 'Intermediate' },
       { label: '300+ hrs', cls: 'orange' },
-      { label: 'Gen AI Included', cls: 'pink' },
+      { label: 'Gen AI + Agents', cls: 'pink' },
     ],
     modules: [
       { title: 'Mathematical Foundations', topics: 'Linear algebra (vectors, matrices, eigenvalues) · Probability & statistics · Calculus for backpropagation · Optimization concepts (gradient descent, Adam)' },
       { title: 'Classical Machine Learning', topics: 'Supervised: Regression, SVM, Decision Trees, Random Forests, XGBoost · Unsupervised: K-Means, DBSCAN, PCA · Model evaluation & cross-validation · Feature engineering & selection' },
       { title: 'Deep Learning', topics: 'Neural network architectures · CNNs for image recognition · RNNs & LSTMs for sequences · Attention mechanism & Transformers · Transfer learning & fine-tuning' },
       { title: 'Natural Language Processing', topics: 'Text preprocessing & embeddings · BERT, GPT & LLM fundamentals · Prompt engineering · RAG (Retrieval-Augmented Generation) · LangChain & vector databases' },
+      { title: 'Agentic AI & Harness Engineering', topics: 'Agent foundations: reasoning, planning & action loops · Tool and function calling · MCP servers & external system integration · Context engineering, memory & state management · Single-agent, multi-agent & human-in-the-loop workflows · Harness engineering: scaffolding, permissions, sandboxing, retries & recovery · Guardrails, tracing, observability & cost controls · Agent evaluation, testing & production reliability' },
       { title: 'MLOps & Deployment', topics: 'Experiment tracking (MLflow) · Model versioning · REST API serving with FastAPI · Docker containers for ML · CI/CD for ML pipelines · Monitoring & drift detection' },
     ],
     footer: [

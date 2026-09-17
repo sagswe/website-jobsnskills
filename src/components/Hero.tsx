@@ -96,7 +96,7 @@ export default function Hero({ introComplete }: { introComplete: boolean }) {
         autoPlay
       />
 
-      <div className="container" style={{ position: 'relative', zIndex: 1 }}>
+      <div className="container hero-layout">
         <div className="hero-content">
           {/* Title */}
           <h1>

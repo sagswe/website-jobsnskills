@@ -330,7 +330,7 @@ export default function HeroGlobe({ visible }: { visible: boolean }) {
     // ── Animation loop ─────────────────────────────────────
     const clock = new THREE.Clock()
     let raf = 0
-    const sphereRotSpeed = (12 * Math.PI) / 180 // ~12°/s — visible but unhurried spin
+    const sphereRotSpeed = (9 * Math.PI) / 180 // ~9°/s — gentle, readable spin
 
     const animate = () => {
       // getDelta() also advances the clock's internal elapsed time, so read

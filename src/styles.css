@@ -607,22 +607,104 @@ nav {
 
 /* ── WHY US ──────────────────────────────────────────────── */
 #why { padding: 96px 0; background: var(--bg2); }
+#why .section-title {
+  display: inline-block;
+  background: linear-gradient(110deg, var(--t1) 12%, var(--accent) 58%, var(--accent2) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 .why-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 20px; margin-top: 48px;
 }
 .why-card {
-  padding: 28px; background: var(--card); border: 1px solid var(--border);
-  border-radius: 16px; transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
+  --why-surface: #eef2ff;
+  --why-border: #a5b4fc;
+  --why-title: #312e81;
+  --why-copy: #3730a3;
+  --why-icon-bg: #c7d2fe;
+  --why-glow: rgba(99, 102, 241, 0.18);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px;
+  background: var(--why-surface);
+  border: 1px solid var(--why-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px var(--why-glow);
+  transition: border-color var(--transition), transform var(--transition), box-shadow var(--transition);
 }
-.why-card:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: var(--shadow); }
+.why-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 150px;
+  height: 150px;
+  right: -78px;
+  bottom: -88px;
+  border-radius: 50%;
+  background: var(--why-border);
+  opacity: 0.22;
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity var(--transition);
+}
+.why-card:nth-child(2) {
+  --why-surface: #ecfdf5; --why-border: #6ee7b7; --why-title: #064e3b;
+  --why-copy: #065f46; --why-icon-bg: #a7f3d0; --why-glow: rgba(16, 185, 129, 0.16);
+}
+.why-card:nth-child(3) {
+  --why-surface: #fff7ed; --why-border: #fdba74; --why-title: #7c2d12;
+  --why-copy: #9a3412; --why-icon-bg: #fed7aa; --why-glow: rgba(249, 115, 22, 0.16);
+}
+.why-card:nth-child(4) {
+  --why-surface: #fdf2f8; --why-border: #f9a8d4; --why-title: #831843;
+  --why-copy: #9d174d; --why-icon-bg: #fbcfe8; --why-glow: rgba(236, 72, 153, 0.15);
+}
+[data-theme="dark"] .why-card {
+  --why-surface: #171b3f; --why-border: #6366a8; --why-title: #e0e7ff;
+  --why-copy: #c7d2fe; --why-icon-bg: #272d61; --why-glow: rgba(99, 102, 241, 0.2);
+}
+[data-theme="dark"] .why-card:nth-child(2) {
+  --why-surface: #102f29; --why-border: #287c68; --why-title: #d1fae5;
+  --why-copy: #a7f3d0; --why-icon-bg: #185344; --why-glow: rgba(16, 185, 129, 0.17);
+}
+[data-theme="dark"] .why-card:nth-child(3) {
+  --why-surface: #382013; --why-border: #a8521e; --why-title: #ffedd5;
+  --why-copy: #fed7aa; --why-icon-bg: #612f18; --why-glow: rgba(249, 115, 22, 0.17);
+}
+[data-theme="dark"] .why-card:nth-child(4) {
+  --why-surface: #39172b; --why-border: #9d3d70; --why-title: #fce7f3;
+  --why-copy: #fbcfe8; --why-icon-bg: #64264a; --why-glow: rgba(236, 72, 153, 0.17);
+}
+.why-card.will-anim-scale.in-view:hover {
+  border-color: var(--why-title);
+  transform: scale(1.015) translateY(-6px);
+  box-shadow: 0 16px 38px var(--why-glow);
+}
+.why-card:hover::after { opacity: 0.34; transform: scale(1.3); }
 .why-icon {
   width: 48px; height: 48px; border-radius: 12px; display: grid;
   place-items: center; font-size: 1.4rem; margin-bottom: 16px;
-  background: var(--badge-bg);
+  background: var(--why-icon-bg);
+  box-shadow: inset 0 0 0 1px var(--why-border);
+  animation: why-icon-float 4s ease-in-out infinite;
 }
-.why-title { font-size: 1rem; font-weight: 700; color: var(--t1); margin-bottom: 8px; }
-.why-text { font-size: 0.88rem; color: var(--t2); line-height: 1.6; }
+.why-card:nth-child(2) .why-icon { animation-delay: -1s; }
+.why-card:nth-child(3) .why-icon { animation-delay: -2s; }
+.why-card:nth-child(4) .why-icon { animation-delay: -3s; }
+.why-title { font-size: 1rem; font-weight: 750; color: var(--why-title); margin-bottom: 8px; }
+.why-text { font-size: 0.88rem; color: var(--why-copy); line-height: 1.65; }
+
+@keyframes why-icon-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .why-icon { animation: none; }
+  .why-card::after { transition: none; }
+  .why-card.will-anim-scale.in-view:hover { transform: none; }
+}
 
 /* ── TOOLS ───────────────────────────────────────────────── */
 #tools { padding: 80px 0; }

@@ -17,7 +17,7 @@ const TOOLS = [
   { name: 'PostgreSQL',       color: '#336791' },
   { name: 'Docker',           color: '#2496ED' },
   { name: 'Git & GitHub',     color: '#F05032' },
-  { name: 'Redux Toolkit',    color: '#7952B3' },
+  { name: 'Harness Engineering', color: '#13ADC7' },
   { name: 'Tailwind CSS',     color: '#38BDF8' },
 ]
 

@@ -11,6 +11,7 @@ import IntroAnimation from './components/IntroAnimation'
 import BlogList from './components/BlogList'
 import BlogPost from './components/BlogPost'
 import TransformerBlockPost from './components/TransformerBlockPost'
+import { registerWebMCPTools } from './webmcp'
 
 function HomePage({
   theme,
@@ -63,6 +64,8 @@ export default function App() {
   })
   const [introComplete, setIntroComplete] = useState(false)
   const handleIntroDone = useCallback(() => setIntroComplete(true), [])
+
+  useEffect(() => registerWebMCPTools(), [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme

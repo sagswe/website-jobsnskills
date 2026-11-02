@@ -16,7 +16,7 @@ function useScrollReveal(threshold = 0.12) {
   return [ref, visible] as const
 }
 
-interface Course {
+export interface Course {
   id: string
   iconClass: string
   icon: string
@@ -30,7 +30,7 @@ interface Course {
   footerExtra: string
 }
 
-const COURSES: Course[] = [
+export const COURSES: Course[] = [
   {
     id: 'python',
     iconClass: 'python',

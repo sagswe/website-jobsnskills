@@ -71,7 +71,7 @@ export default function BlogList({ theme, toggleTheme, introComplete }: BlogList
             </span>
             <h1 className="section-title">Welcome to Blog</h1>
             <p className="section-sub">
-              Explore our collection of articles on Python, AI/ML, data engineering, and full-stack development.
+              Explore our collection of articles on Python, AI/ML, data engineering, and API development.
               Whether you are a beginner or looking to level up, there is something here for you.
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function BlogList({ theme, toggleTheme, introComplete }: BlogList
               <p>
                 Welcome to the <strong>JobsNSkills blog</strong> — your go-to resource for practical tutorials,
                 industry insights, and learning guides in <strong>Python</strong>, <strong>AI/ML</strong>,
-                <strong> Data Engineering</strong>, and <strong>Full Stack Development</strong>.
+                <strong> Data Engineering</strong>, and <strong>API development</strong>.
                 Browse our latest articles below and level up your skills!
               </p>
             </div>

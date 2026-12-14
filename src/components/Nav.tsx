@@ -61,7 +61,7 @@ export default function Nav({ theme, toggleTheme, introComplete }: NavProps) {
               <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
             </svg>
           </button>
-          <Link to="/" onClick={handleSectionClick('contact')} className="btn btn-primary" style={{ padding: '9px 20px', fontSize: '0.85rem' }}>
+          <Link to="/" onClick={handleSectionClick('contact')} className="btn btn-primary" style={{ padding: '9px 20px', fontSize: '1rem' }}>
             Enroll Now
           </Link>
           <button

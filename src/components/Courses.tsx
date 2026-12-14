@@ -26,7 +26,7 @@ export interface Course {
   modules: { title: string; topics: string }[]
   footer: { icon: React.ReactNode; text: string }[]
   tracks?: { label: string; moduleIdx: number }[]
-  duration: string
+  duration?: string
   footerExtra: string
 }
 
@@ -119,34 +119,31 @@ export const COURSES: Course[] = [
     footerExtra: '',
   },
   {
-    id: 'fs',
-    iconClass: 'fs',
-    icon: '🌐',
-    title: 'Full Stack Development',
-    desc: 'Ship production-ready web apps using React on the frontend and FastAPI on the backend — modern, fast and scalable.',
+    id: 'cybersecurity',
+    iconClass: 'cybersecurity',
+    icon: '🛡️',
+    title: 'Cyber Security',
+    desc: 'Secure networks and systems, manage access, and investigate security alerts with tools used by security teams.',
     badges: [
-      { label: 'Beginner → Pro' },
-      { label: '350+ hrs', cls: 'orange' },
-      { label: 'React + FastAPI', cls: 'pink' },
+      { label: 'Beginner → Intermediate' },
+      { label: 'Hands-on Labs', cls: 'orange' },
+      { label: 'SOC & Network Security', cls: 'green' },
     ],
     modules: [
-      { title: 'React Fundamentals', topics: 'JSX & components · Props & state · Event handling · Conditional rendering · Lists & keys · React DevTools' },
-      { title: 'Hooks & Advanced React', topics: 'useState, useEffect, useContext, useReducer, useMemo, useCallback · Custom hooks · Lazy loading & Suspense · Error boundaries · React 18 features (concurrent, transitions)' },
-      { title: 'Routing, State & UI', topics: 'React Router v6 (nested routes, loaders) · Redux Toolkit · Zustand · React Query (TanStack) · Tailwind CSS · Component libraries (shadcn/ui, Radix)' },
-      { title: 'TypeScript & Testing', topics: 'TypeScript with React · Typed props & state · Generics in components · Jest & React Testing Library · Vitest · Storybook for component docs' },
-      { title: 'FastAPI Core', topics: 'Path & query parameters · Request body with Pydantic v2 · Response models & status codes · Routers & application structure · Async endpoints (async/await) · Automatic OpenAPI / Swagger docs' },
-      { title: 'Auth, DB & Deployment', topics: 'JWT authentication · OAuth2 password flow · SQLAlchemy ORM & Alembic migrations · PostgreSQL integration · Background tasks · CORS & middleware · Docker & Docker Compose · Deploy on Railway / Render' },
-    ],
-    tracks: [
-      { label: '⚛️ Frontend — React', moduleIdx: 0 },
-      { label: '⚡ Backend — FastAPI', moduleIdx: 4 },
+      { title: 'Security & Networking Foundations', topics: 'Confidentiality, integrity & availability · TCP/IP, DNS & HTTP · Common threats & security controls · Asset inventory & risk assessment' },
+      { title: 'Kali Linux & Bash Scripting', topics: 'Linux filesystem & permissions · Users, processes & system logs · Bash variables, loops & functions · Automating log review and configuration checks' },
+      { title: 'Network Inventory & Exposure Assessment', topics: 'Nmap for authorized host and service inventory · Comparing exposed services against an approved baseline · Metasploit overview and detection using sample security logs · Remediation priorities' },
+      { title: 'Network Defense with pfSense', topics: 'Firewall rules & logging · VLANs & network segmentation · Network address translation (NAT) · VPN fundamentals · Reviewing firewall policy' },
+      { title: 'Cryptography & Encryption Algorithms', topics: 'Symmetric encryption with AES · Asymmetric cryptography with RSA & ECC · Hashing with SHA-256 · Digital signatures & certificates · TLS & key management' },
+      { title: 'Identity & Privileged Access', topics: 'Role-based access control (RBAC) · Least privilege & multi-factor authentication · Privileged access management (PAM) with CyberArk · Credential vaulting, rotation & session auditing' },
+      { title: 'Security Operations with Splunk & Wazuh', topics: 'Security operations center (SOC) workflows · Security information and event management (SIEM) · Log ingestion, SPL searches & dashboards in Splunk · Wazuh endpoint monitoring & file integrity alerts' },
+      { title: 'Incident Response Lab', topics: 'Alert triage & escalation · Correlating firewall, endpoint & authentication logs · Building an incident timeline · Containment, recovery & reporting' },
     ],
     footer: [
-      { icon: <ClockIcon />, text: '350+ hours' },
-      { icon: <FileIcon />, text: '4 Full Projects' },
-      { icon: <PulseIcon />, text: 'TypeScript · PostgreSQL · Docker' },
+      { icon: <MonitorIcon />, text: 'Security Monitoring' },
+      { icon: <UsersIcon />, text: 'Identity & Access Management' },
+      { icon: <PulseIcon />, text: 'Incident Response' },
     ],
-    duration: '350+',
     footerExtra: '',
   },
 ]
@@ -209,28 +206,30 @@ export default function Courses() {
                 </div>
               </div>
               <div className="course-body">
-                <div className="module-list">
-                  {course.modules.map((mod, mi) => {
-                    const trackBefore = course.tracks?.find(t => t.moduleIdx === mi)
-                    return (
-                      <React.Fragment key={mi}>
-                        {trackBefore && <p className="track-label">{trackBefore.label}</p>}
-                        <div className="module">
-                          <div className="module-num">{String(mi + 1).padStart(2, '0')}</div>
-                          <div className="module-content">
-                            <div className="module-title">{mod.title}</div>
-                            <div className="module-topics">{mod.topics}</div>
+                <div className="course-body-content">
+                  <div className="module-list">
+                    {course.modules.map((mod, mi) => {
+                      const trackBefore = course.tracks?.find(t => t.moduleIdx === mi)
+                      return (
+                        <React.Fragment key={mi}>
+                          {trackBefore && <p className="track-label">{trackBefore.label}</p>}
+                          <div className="module">
+                            <div className="module-num">{String(mi + 1).padStart(2, '0')}</div>
+                            <div className="module-content">
+                              <div className="module-title">{mod.title}</div>
+                              <div className="module-topics">{mod.topics}</div>
+                            </div>
                           </div>
-                        </div>
-                      </React.Fragment>
-                    )
-                  })}
-                </div>
-                <div className="divider" />
-                <div className="course-footer">
-                  {course.footer.map((f, i) => (
-                    <div key={i} className="course-detail">{f.icon}{f.text}</div>
-                  ))}
+                        </React.Fragment>
+                      )
+                    })}
+                  </div>
+                  <div className="divider" />
+                  <div className="course-footer">
+                    {course.footer.map((f, i) => (
+                      <div key={i} className="course-detail">{f.icon}{f.text}</div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

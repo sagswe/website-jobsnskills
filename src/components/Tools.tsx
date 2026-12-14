@@ -11,14 +11,18 @@ const TOOLS = [
   { name: 'Microsoft Fabric', color: '#0078D4' },
   { name: 'dbt',              color: '#FF694A' },
   { name: 'Apache Airflow',   color: '#017CEE' },
-  { name: 'React',            color: '#61DAFB' },
-  { name: 'TypeScript',       color: '#3178C6' },
   { name: 'FastAPI',          color: '#009688' },
-  { name: 'PostgreSQL',       color: '#336791' },
   { name: 'Docker',           color: '#2496ED' },
   { name: 'Git & GitHub',     color: '#F05032' },
   { name: 'Harness Engineering', color: '#13ADC7' },
-  { name: 'Tailwind CSS',     color: '#38BDF8' },
+  { name: 'Kali Linux',       color: '#557C94' },
+  { name: 'Bash',             color: '#4EAA25' },
+  { name: 'Nmap',             color: '#2C76C5' },
+  { name: 'Metasploit',       color: '#2878B5' },
+  { name: 'pfSense',          color: '#3B78AE' },
+  { name: 'CyberArk',         color: '#4389C8' },
+  { name: 'Splunk',           color: '#E55B3C' },
+  { name: 'Wazuh',            color: '#4AADE8' },
 ]
 
 export default function Tools() {

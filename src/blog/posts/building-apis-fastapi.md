@@ -151,4 +151,4 @@ From here, you can explore:
 
 ---
 
-*Ready to go deeper? Our Full Stack Development course covers FastAPI in depth, including authentication, testing, and deployment to production. Join the next cohort!*
+*For another practical exercise, try writing tests for the task API or packaging it in a Docker container.*

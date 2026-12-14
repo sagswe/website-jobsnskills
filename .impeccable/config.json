@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-14T12:11:16.751Z",
+        "reason": "User requested restoration of the earlier site and hero with changes limited to header type. Retain existing gradient text in this stylesheet."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-14T12:11:31.594Z",
+        "reason": "Keep the existing navigation and body typeface for the requested header size change."
+      },
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-14T12:11:31.626Z",
+        "reason": "Keep the original hero, logo and heading typeface as requested."
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-14T12:11:31.658Z",
+        "reason": "The sole left border marks a Markdown block quotation, not a decorative card."
+      }
+    ]
+  }
+}

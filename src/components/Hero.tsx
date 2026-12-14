@@ -119,8 +119,8 @@ export default function Hero({ introComplete }: { introComplete: boolean }) {
             className={introComplete ? 'anim-fade-up' : 'hero-hidden'}
             style={{ animationDelay: '0.52s' }}
           >
-            Industry-focused IT training in Python, AI/ML, Data Engineering and Full Stack
-            Development. Learn from practitioners, work on live projects.
+            Industry-focused IT training in Python, AI/ML, Data Engineering, and Cyber
+            Security. Learn from practitioners and work on live projects.
           </p>
 
           {/* CTAs */}

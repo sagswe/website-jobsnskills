@@ -143,6 +143,7 @@ nav {
    becomes the positioning context for the ::after line. Uses its own
    (shorter, slower) animation so footer/intro reuses of .flashy-underline
    are unaffected. */
+.nav-inner .logo { font-size: clamp(1.3125rem, 6vw, 1.5rem); }
 .nav-inner .flashy-underline { position: static; }
 .nav-inner .flashy-underline::after {
   left: -20%;
@@ -161,7 +162,7 @@ nav {
 .logo-icon { width: 40px; height: 40px; flex-shrink: 0; }
 .nav-links { display: flex; align-items: center; gap: 6px; }
 .nav-links a {
-  padding: 6px 14px; border-radius: 8px; font-size: 0.9rem;
+  padding: 6px 14px; border-radius: 8px; font-size: 1.05rem;
   font-weight: 500; color: var(--t2);
   transition: color var(--transition), background var(--transition);
 }
@@ -196,11 +197,17 @@ nav {
   border-top: 1px solid var(--border); gap: 4px;
 }
 .mobile-menu a {
-  padding: 10px 14px; border-radius: 10px; font-size: 0.95rem;
+  padding: 10px 14px; border-radius: 10px; font-size: 1.05rem;
   font-weight: 500; color: var(--t2); transition: all var(--transition);
 }
 .mobile-menu a:hover { color: var(--t1); background: var(--card2); }
 .mobile-menu.open { display: flex; }
+@media (min-width: 901px) and (max-width: 1024px) {
+  .nav-links a { padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .nav-inner { padding-inline: 12px; }
+}
 
 /* ── HERO ─────────────────────────────────────────────────── */
 .hero {
@@ -534,7 +541,7 @@ nav {
 .course-icon.python { background: rgba(99,102,241,0.15); }
 .course-icon.aiml   { background: rgba(167,139,250,0.15); }
 .course-icon.de     { background: rgba(52,211,153,0.15); }
-.course-icon.fs     { background: rgba(251,146,60,0.15); }
+.course-icon.cybersecurity { background: rgba(251,146,60,0.15); }
 .course-meta { flex: 1; }
 .course-title {
   font-family: 'Space Grotesk', sans-serif; font-size: 1.2rem;
@@ -573,15 +580,18 @@ nav {
 .course-card.open .expand-btn svg { transform: rotate(180deg); }
 .course-card.open .expand-btn { color: var(--accent); background: var(--badge-bg); }
 .course-card.open .expand-hand { opacity: 0; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) {
-  .expand-hand { animation: none; }
-}
 .course-body {
-  max-height: 0; overflow: hidden;
-  transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1);
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.4,0,0.2,1);
   padding: 0 28px;
 }
-.course-card.open .course-body { max-height: 1400px; padding-bottom: 28px; }
+.course-card.open .course-body { grid-template-rows: 1fr; }
+.course-body-content { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .expand-hand { animation: none; }
+  .course-body { transition: none; }
+}
 .module-list { display: flex; flex-direction: column; gap: 14px; }
 .module {
   display: flex; gap: 14px; padding: 16px; border-radius: 12px;
@@ -597,7 +607,7 @@ nav {
 .module-title { font-size: 0.9rem; font-weight: 600; color: var(--t1); margin-bottom: 4px; }
 .module-topics { font-size: 0.82rem; color: var(--t2); line-height: 1.6; }
 .divider { height: 1px; background: var(--border); margin: 20px 0; }
-.course-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.course-footer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 28px; }
 .course-detail { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--t3); }
 .course-detail svg { width: 14px; height: 14px; color: var(--accent); }
 .track-label {

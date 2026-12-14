@@ -26,7 +26,7 @@ type AgentCourse = {
   id: string
   title: string
   description: string
-  durationHours: string
+  durationHours: string | null
   level: string
   badges: string[]
   modules: { number: number; title: string; topics: string[] }[]
@@ -46,7 +46,7 @@ function toAgentCourse(course: Course): AgentCourse {
     id: course.id,
     title: course.title,
     description: course.desc,
-    durationHours: course.duration,
+    durationHours: course.duration ?? null,
     level: course.badges[0]?.label ?? '',
     badges: course.badges.map(({ label }) => label),
     modules: course.modules.map((module, index) => ({
@@ -104,7 +104,7 @@ const tools: WebMCPTool[] = [
       properties: {
         query: {
           type: 'string',
-          description: 'Search phrase, for example "React", "beginner", "MLOps", or "data pipelines".',
+          description: 'Search phrase, for example "Splunk", "beginner", "MLOps", or "data pipelines".',
           minLength: 1,
           maxLength: 100,
         },
